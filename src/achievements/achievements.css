@@ -7,7 +7,7 @@
   color: #50371e; background: #dfcea7;
   --ac-muted: #775b36; --ac-line: #a78a5455; --ac-blue: #29647a;
 }
-.ac-scroll { height: 100%; overflow: auto; scrollbar-color: #997343 #dfcea7; scrollbar-gutter: stable; }
+.ac-scroll { height: 100%; overflow: auto; overflow-anchor: none; scrollbar-color: #997343 #dfcea7; scrollbar-gutter: stable; }
 .ac-inner { max-width: 1600px; margin: 0 auto; padding: 12px 22px 18px; }
 .ac-tabs { display: flex; gap: 5px; flex-wrap: wrap; border-bottom: 1px solid var(--ac-line); }
 .ac-tabs button {
@@ -19,28 +19,26 @@
 .ac-tabs button[aria-pressed=true] { color: #392716; }
 .ac-tabs button[aria-pressed=true]::after { content: ''; position: absolute; bottom: -1px; left: 12px; right: 12px; height: 3px; background: #8b602c; }
 .ac-tabs button:hover { background: #b69b6626; }
-.ac-filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 0; }
-.ac-search { display: flex; align-items: center; flex: 1; gap: 8px; min-width: 210px; padding: 0 12px; border: 1px solid #ac8f5b; border-radius: 4px; background: #edddb7; }
-.ac-search svg { flex: none; width: 17px; height: 17px; color: #826846; }
-.ac-search input { width: 100%; min-width: 0; height: 40px; border: 0; outline: none; background: transparent; color: #50371e; font-size: 13px; }
-.ac-search input::placeholder { color: #7c6a4d; }
-.ac-search:focus-within { outline: 2px solid var(--ac-blue); outline-offset: 2px; }
+.ac-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; padding: 18px 0 22px; }
+.ac-filters > label { display: flex; align-items: center; gap: 10px; color: var(--ac-muted); font-size: 13px; }
+.ac-result-count { margin-left: auto; color: var(--ac-muted); font-size: 12px; }
 .ac-filters select { height: 42px; min-width: 110px; max-width: 210px; padding: 0 9px; border: 1px solid #ac8f5b; border-radius: 4px; background: #edddb7; color: #50371e; font-size: 12px; cursor: pointer; }
-.ac-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 8px; }
-.ac-results-heading h2 { margin: 0; font-size: 15px; }
-.ac-results-heading > span { color: var(--ac-muted); font-size: 11px; }
+.ac-expansion { margin: 10px 0 32px; border-top: 1px solid #a78a5480; }
+.ac-expansion-heading { display: flex; align-items: center; gap: 12px; margin: -1px 0 2px; }
+.ac-expansion-heading h2 { margin: 0; padding: 8px 14px; border-left: 3px solid #bd9553; border-radius: 0 0 4px 0; background: #72512e; color: #fff0ce; font-size: 16px; line-height: 1.5; }
+.ac-expansion-heading > span { margin-left: auto; padding-right: 3px; color: var(--ac-muted); font-size: 12px; }
 .ac-rewards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
 .ac-row {
   display: grid; grid-template-columns: minmax(112px, .85fr) minmax(0, 1.15fr);
-  align-items: center; min-width: 0; gap: 14px; padding: 16px 0;
+  align-items: stretch; min-width: 0; gap: 14px; padding: 20px 0;
   border: 0; border-bottom: 1px solid var(--ac-line);
   border-radius: 0; background: transparent; box-shadow: none;
 }
 /* Full card renders remain uncropped and unframed; the source artwork supplies its own frame. */
 .ac-art {
-  display: block; position: relative; align-self: center; justify-self: center;
+  display: block; position: relative; align-self: start; justify-self: center;
   width: 100%; max-width: 185px; height: auto; aspect-ratio: 256 / 333;
-  margin: 0; padding: 0; border: 0; border-radius: 0; clip-path: none;
+  margin: 5px 0 0; padding: 0; border: 0; border-radius: 0; clip-path: none;
   overflow: visible; background: transparent; box-shadow: none;
   transition: filter 180ms ease-in-out;
 }
@@ -50,16 +48,19 @@
 .ac-art .card-art { width: 100%; height: 100%; border-radius: 0; }
 .ac-art .card-art img { position: static; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 .ac-art .fallback-note { position: absolute; bottom: 0; left: 0; right: 0; font-size: 10px; }
-.ac-row-content { min-width: 0; padding: 3px 0; }
-.ac-reward-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-.ac-reward-heading h3 { margin: 0; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.ac-row-content { display: flex; flex-direction: column; min-width: 0; min-height: 224px; padding: 8px 0 0; }
+.ac-reward-heading { display: flex; flex-wrap: wrap; gap: 6px 10px; min-height: 28px; align-items: start; }
+.ac-reward-heading h3 { margin: 0; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
 .ac-reward-heading h3 > small { margin-left: 6px; color: #886b3f; font: 12px Georgia, serif; white-space: nowrap; }
-.ac-owned { display: inline-flex; align-items: center; gap: 3px; color: #3f6b58; font-size: 10px; white-space: nowrap; }
-.ac-owned svg { width: 13px; height: 13px; }
-.ac-set { margin-top: 4px; color: var(--ac-muted); font-size: 11px; line-height: 1.6; }
-.ac-achievement-name { display: flex; align-items: flex-start; gap: 6px; margin: 13px 0 5px; color: #725124; font-size: 12px; }
+.ac-ownership-slot { min-height: 26px; }
+.ac-ownership-slot:empty { display: none; }
+.ac-owned { display: inline-flex; align-items: center; gap: 5px; min-height: 25px; padding: 3px 9px; border: 1px solid #315b43; border-radius: 4px; background: #416d51; color: #fff5d9; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.ac-owned svg { width: 14px; height: 14px; }
+.ac-set { min-height: 36px; margin-top: 8px; color: #6b4e2c; font-size: 14px; line-height: 1.5; }
+.ac-achievement-name { display: flex; align-items: flex-start; gap: 6px; margin: 7px 0 5px; color: #725124; font-size: 13px; }
 .ac-achievement-name svg { flex: none; width: 14px; height: 14px; }
-.ac-condition { margin: 0 0 12px; color: #5d4b33; font-size: 12px; line-height: 1.8; }
+.ac-condition { flex: 1; min-height: 44px; margin: 0 0 12px; color: #5d4b33; font-size: 12px; line-height: 1.8; }
+.ac-progress { margin-top: auto; }
 .ac-progress-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--ac-muted); font-size: 11px; }
 .ac-progress-copy strong { color: #3f5d62; font: 18px Georgia, serif; white-space: nowrap; }
 .ac-progress-copy strong small { color: var(--ac-muted); font-size: 11px; }
@@ -67,7 +68,7 @@
 .ac-meter > span { display: block; height: 100%; border-radius: 4px; background: #659397; transition: width 260ms ease-in-out; }
 .ac-satisfied .ac-meter > span { background: #b18c44; }
 .ac-meter-unknown { background: repeating-linear-gradient(120deg, #92764925 0 4px, #92764910 4px 8px); }
-.ac-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ac-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 38px; margin-top: 8px; }
 .ac-row-actions > span { margin-right: auto; color: var(--ac-muted); font-size: 10px; }
 .ac-row-actions button { display: inline-flex; align-items: center; gap: 3px; min-height: 34px; padding: 4px 0; border: 0; background: none; color: var(--ac-blue); font-size: 11px; font-weight: 700; white-space: nowrap; transition: color 180ms ease-in-out; }
 .ac-row-actions button:hover { color: #18475a; text-decoration: underline; }
@@ -96,15 +97,15 @@
   .ac-inner { padding: 12px 18px 18px; }
   .ac-rewards { column-gap: 22px; }
   .ac-row { grid-template-columns: minmax(100px, .8fr) minmax(0, 1.2fr); gap: 10px; }
-  .ac-reward-heading h3 { font-size: 14px; }
-  .ac-row-actions > span { flex-basis: 100%; }
+  .ac-reward-heading h3 { font-size: 18px; }
 }
 @media (max-width: 900px) {
   .ac-rewards { grid-template-columns: 1fr; }
   .ac-row { grid-template-columns: minmax(100px, .65fr) minmax(0, 1.35fr); gap: 20px; }
   .ac-art { max-width: 165px; }
-  .ac-search { flex-basis: 100%; }
+  .ac-filters > label { flex: 1; }
   .ac-filters select { flex: 1; min-width: 0; max-width: none; }
+  .ac-row-content { min-height: 224px; }
   .ac-back-button { min-height: 30px; }
 }
 @media (max-width: 600px) {
@@ -114,4 +115,7 @@
   .ac-tabs button span { margin-left: 4px; font-size: 10px; }
   .ac-row { grid-template-columns: minmax(90px, .75fr) minmax(0, 1.25fr); gap: 10px; }
   .ac-filters { gap: 6px; }
+  .ac-filters > label { flex-basis: 100%; justify-content: space-between; }
+  .ac-filters select { flex: 0 1 72%; }
+  .ac-result-count { padding-top: 8px; }
 }

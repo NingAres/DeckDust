@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ACHIEVEMENTS, indexCards, requiredCards, achievementProgress, readCounters, saveCounter, RECORD_KEY } from '../src/achievements/model.js';
+import { ACHIEVEMENTS, indexCards, requiredCards, achievementProgress, groupAchievementRewards, readCounters, saveCounter, RECORD_KEY } from '../src/achievements/model.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../hearthstone_cards_latest.json', import.meta.url), 'utf8'));
 const cards = catalog.filter(c => c.collectible && !['CORE_HIDDEN', 'VANILLA', 'HERO_SKINS'].includes(c.set))
@@ -84,7 +84,7 @@ test('staged rewards share game counters and retain individual reward totals', (
 test('counter storage validates writes, tolerates corruption and permits reset to unknown', () => {
   let saved = '';
   const storage = { getItem: () => saved, setItem: (key, value) => { assert.equal(key, RECORD_KEY); saved = value; } };
-  const key = 'wins-MAGE';
+  const key = ACHIEVEMENTS.find(e => e.title === '海洋大学').counterKey;
   let records = saveCounter({}, key, 250, storage);
   assert.equal(readCounters(storage)[key], 250);
   records = saveCounter(records, key, null, storage);
@@ -94,4 +94,23 @@ test('counter storage validates writes, tolerates corruption and permits reset t
   assert.throws(() => saveCounter(records, key, 1, { setItem: () => { throw new Error('storage unavailable'); } }));
   saved = '{bad json'; assert.deepEqual(readCounters(storage), {});
   saved = JSON.stringify({ [key]: 1.5, other: 42 }); assert.deepEqual(readCounters(storage), {});
+});
+
+test('the reward list excludes Core and groups expansions chronologically with unowned cards first', () => {
+  assert.ok(ACHIEVEMENTS.every(entry => entry.category !== 'core' && entry.set !== 'CORE'));
+  const row = (id, set, rewardOwned) => ({ entry: { id, set, category: 'collection', target: 1, name: id }, progress: { rewardOwned } });
+  const rows = [row('owned-classic', 'EXPERT1', 1), row('new', 'BE', 0), row('missing-classic', 'EXPERT1', 0), row('old-gods', 'OG', 0)];
+  const groups = groupAchievementRewards(rows);
+  assert.deepEqual(groups.map(g => g.set), ['EXPERT1', 'OG', 'BE']);
+  assert.deepEqual(groups[0].rewards.map(r => r.entry.id), ['missing-classic', 'owned-classic']);
+  assert.equal(rows[0].entry.id, 'owned-classic');
+});
+
+test('ownership filters include partial target-quality ownership and keep unknown ownership out of missing', () => {
+  const rows = [0, 1, 2, null].map((rewardOwned, i) => ({ entry: { id: String(i), name: String(i), set: 'EXPERT1', category: 'collection', target: 1, count: 2 }, progress: { rewardOwned } }));
+  assert.deepEqual(groupAchievementRewards(rows, { ownership: 'owned' })[0].rewards.map(r => r.progress.rewardOwned), [1, 2]);
+  assert.deepEqual(groupAchievementRewards(rows, { ownership: 'missing' })[0].rewards.map(r => r.progress.rewardOwned), [0]);
+  assert.equal(groupAchievementRewards(rows)[0].rewards[1].progress.rewardOwned, null);
+  assert.deepEqual(groupAchievementRewards(rows, { set: 'BE' }), []);
+  assert.deepEqual(groupAchievementRewards(rows, { category: 'challenge' }), []);
 });
