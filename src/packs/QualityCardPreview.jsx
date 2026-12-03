@@ -94,7 +94,10 @@ export default function QualityCardPreview({ count, label, cards, children }) {
     function onPointer(event) {
       if (!element.contains(event.target) && !anchor.current?.contains(event.target)) close();
     }
-    function onScroll() { close(); }
+    function onScroll(event) {
+      if (event.target instanceof Node && element.contains(event.target)) return;
+      close();
+    }
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('scroll', onScroll, true);
