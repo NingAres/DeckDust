@@ -5,6 +5,7 @@ import UnavailableState from '../components/UnavailableState.jsx';
 import CardArt from '../collection/CardArt.jsx';
 import { SET_NAMES } from '../collection/model.js';
 import { compareSetsByRelease } from '../collection/set-order.js';
+import useComparisonMotion from '../decks/useComparisonMotion.js';
 import { ACHIEVEMENTS, CATALOG_INFO, QUALITY_LABELS, indexCards, achievementProgress, groupAchievementRewards, layoutExpansionGroups, readCounters, saveCounter } from './model.js';
 import './achievements.css';
 
@@ -69,9 +70,8 @@ function RecordDialog({ entry, counters, onSave, onClose }) {
 
 /** Browse the complete researched reward catalogue without pagination; collection jumps retain exact criteria. */
 export default function Achievements({ cards, hasCollection, loading, error, onRetry, onCollection, onCard, onNotice }) {
-  const [category, setCategory] = useState('all');
-  const [set, setSet] = useState('');
-  const [status, setStatus] = useState('all');
+  // Reuse the app's interruptible exit/entry transition; a single state keeps rapid filter changes coherent.
+  const [{ category, set, status }, changeFilters, resultsRef] = useComparisonMotion({ category: 'all', set: '', status: 'all' });
   const [record, setRecord] = useState(null);
   const [counters, setCounters] = useState(readCounters);
   const scrollRef = useRef(null);
@@ -88,13 +88,13 @@ export default function Achievements({ cards, hasCollection, loading, error, onR
   }
   return <section className="ac-workspace" aria-label="成就进度">
     <div className="ac-scroll" ref={scrollRef}><div className="ac-inner">
-      <div className="ac-tabs" role="group" aria-label="奖励分类">{CATEGORIES.map(([key, label]) => <button key={key} aria-pressed={category === key} onClick={() => { setCategory(key); setSet(''); }}>{label}<span>{key === 'all' ? rows.length : rows.filter(({ entry }) => entry.category === key).length}</span></button>)}</div>
-      <div className="ac-filters"><label>版本<select aria-label="按所属版本筛选" value={set} onChange={event => setSet(event.target.value)}><option value="">全部版本</option>{sets.map(key => <option key={key} value={key}>{SET_NAMES[key] || key}</option>)}</select></label>
-        <label>拥有状态<select aria-label="按拥有状态筛选" value={status} onChange={event => setStatus(event.target.value)}><option value="all">全部</option><option value="missing">未拥有</option><option value="owned">已拥有</option></select></label>
+      <div className="ac-tabs" role="group" aria-label="奖励分类">{CATEGORIES.map(([key, label]) => <button key={key} aria-pressed={category === key} onClick={() => changeFilters(previous => ({ ...previous, category: key, set: '' }))}>{label}<span>{key === 'all' ? rows.length : rows.filter(({ entry }) => entry.category === key).length}</span></button>)}</div>
+      <div className="ac-filters"><label>版本<select aria-label="按所属版本筛选" value={set} onChange={event => changeFilters(previous => ({ ...previous, set: event.target.value }))}><option value="">全部版本</option>{sets.map(key => <option key={key} value={key}>{SET_NAMES[key] || key}</option>)}</select></label>
+        <label>拥有状态<select aria-label="按拥有状态筛选" value={status} onChange={event => changeFilters(previous => ({ ...previous, status: event.target.value }))}><option value="all">全部</option><option value="missing">未拥有</option><option value="owned">已拥有</option></select></label>
         <span className="ac-result-count" role="status">{resultCount} 种奖励</span>
       </div>
       {!hasCollection && !loading && !error ? <p className="ac-category-note">同步收藏后显示进度。</p> : null}
-      {loading ? <p className="ac-empty" role="status">正在载入收藏与成就进度…</p> : error ? <UnavailableState title="成就进度暂时无法计算" message={error} onRetry={onRetry} /> : resultCount ? <div className="ac-expansions">{sections.map(group => <section className={`ac-expansion ${group.paired ? 'ac-expansion-paired' : ''}`} key={group.set} aria-labelledby={`ac-set-${group.set}`}><header className="ac-expansion-heading"><h2 id={`ac-set-${group.set}`}>{SET_NAMES[group.set] || group.set}</h2><span>{group.rewards.length} 种奖励</span></header><div className="ac-rewards">{group.rewards.map(({ entry, progress }) => <RewardRow key={entry.id} entry={entry} progress={progress} onCollection={onCollection} onRecord={setRecord} onCard={onCard} />)}</div></section>)}</div> : <div className="ac-empty"><Icon name="search" /><h3>没有符合条件的奖励</h3><p>试试其他版本或清除筛选。</p><button className="simple-button" onClick={() => { setSet(''); setStatus('all'); }}>清除筛选</button></div>}
+      <div className="ac-results" ref={resultsRef}>{loading ? <p className="ac-empty" role="status">正在载入收藏与成就进度…</p> : error ? <UnavailableState title="成就进度暂时无法计算" message={error} onRetry={onRetry} /> : resultCount ? <div className="ac-expansions">{sections.map(group => <section className={`ac-expansion ${group.paired ? 'ac-expansion-paired' : ''}`} key={group.set} aria-labelledby={`ac-set-${group.set}`}><header className="ac-expansion-heading"><h2 id={`ac-set-${group.set}`}>{SET_NAMES[group.set] || group.set}</h2><span>{group.rewards.length} 种奖励</span></header><div className="ac-rewards">{group.rewards.map(({ entry, progress }) => <RewardRow key={entry.id} entry={entry} progress={progress} onCollection={onCollection} onRecord={setRecord} onCard={onCard} />)}</div></section>)}</div> : <div className="ac-empty"><Icon name="search" /><h3>没有符合条件的奖励</h3><p>试试其他版本或清除筛选。</p><button className="simple-button" onClick={() => changeFilters(previous => ({ ...previous, set: '', status: 'all' }))}>清除筛选</button></div>}</div>
       <footer className="ac-footnote"><details><summary>说明与来源</summary><p>资料截至 {CATALOG_INFO.checkedAt}（{CATALOG_INFO.through}）。本页列出奖励指定卡牌的成就，不含随机卡牌、卡牌包、外观、商店或奖励路线本身。领取状态以游戏内为准。</p><p>同一奖励的分阶段成就合并显示，数量为该途径总奖励。收集进度按当前收藏估算，每种至少一张；已分解卡牌可能使估算低于游戏历史记录。核心重印不代替原版；拥有奖励不代表通过该成就获得。对局进度为本机手动记录，不包含在现有云备份中。</p>{CATALOG_INFO.sources.map((source, i) => <a key={source} href={source} target="_blank" rel="noreferrer">{['Hearthstone Wiki 奖励索引','旅法师营地历史奖励汇总','官方 37.0 补丁说明','官方紫罗兰监狱奖励指南','官方大地的裂变奖励说明'][i]}</a>)}</details></footer>
     </div></div>
     {record ? <RecordDialog entry={record} counters={counters || EMPTY_COUNTS} onSave={save} onClose={() => setRecord(null)} /> : null}

@@ -11,6 +11,7 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 - Distinguish thresholds for fewer than one copy, fewer than two copies and incomplete deck construction.
 - Dust estimates use ordinary card crafting prices and exclude core and free cards. Explain that the estimate does not imply every event card is craftable.
 - Validate imports fully before writing. Back up first and replace data transactionally. Invalid or empty data must not overwrite a valid collection.
+- All four collection-tool pages (collection, decks, collection statistics and achievement progress) show the shared most-recent collection sync time and sync/import button, using the same preferences, busy state and handlers.
 
 ## Achievement rewards
 
@@ -22,6 +23,7 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 - The reward catalogue records its verification date and sources and excludes Core golden-card rewards and removed historical reward paths. Card backs, hero skins, coins, card packs, purchases and rewards tracks are outside this target-card list.
 - Default to All as the first category. Group rewards by expansion from newest to oldest, with a version label at each section's upper left and unowned target-quality cards first within the section. Pair two consecutive single-reward expansion sections side by side; do not pair singletons with multi-reward sections. Only version and owned/unowned filters are exposed; possession of one target-quality copy counts as owned. Unknown ownership is not treated as missing.
 - Show translucent outline ownership stamps at each row's upper right: green Owned and gray Unowned, with unknown ownership shown separately. Keep quality after the card title, omit repeated expansion text inside rows, and optically align full card frames with the information using transparent-padding trimming only.
+- Category, expansion and ownership changes reuse the app's interruptible fade/slide transition on the results, including empty states and clearing filters. Controls stay stationary; rapid consecutive changes resolve to the latest combined selection.
 
 ## Decks
 

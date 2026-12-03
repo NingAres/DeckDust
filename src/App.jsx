@@ -234,6 +234,7 @@ export default function App() {
   const card = selectedCard ? cards.find(card => card.dbfId === selectedCard) : null;
   const className = CLASSES.find(([key]) => key === filters.class)?.[1];
   const packPage = PACK_PAGES.find(([, , key]) => key === view);
+  const collectionTool = ['collection', 'decks', 'collection-stats', 'achievements'].includes(view);
   return <div className="shell">
     <nav className="rail" aria-label="主导航"><div className="crest"><img src={brand} className="hs-brand-sigil" alt="炉石传说" /></div>
       <div className="rail-section-label">收藏工具</div>
@@ -251,14 +252,14 @@ export default function App() {
       {view === 'achievements' ? <div className="pack-top-context"><span>收藏工具</span><b>奖励卡牌 · 成就条件 · 我的进度</b></div> : view === 'collection-stats' ? <div className="pack-top-context"><span>我的收藏</span><b>扩展包 · 稀有度 · 卡牌品质</b></div> : packPage ? <div className="pack-top-context"><span>开包工具</span><b>记录 · 分析 · 总览</b></div> : view === 'compare' ? <div className="pack-top-context"><span>对比分析</span><b>卡组差异 · 开包数据</b></div> : <>{view === 'collection' && achievementScope ? <button className="ac-back-button" onClick={() => setView('achievements')}>返回成就进度</button> : null}<button className="top-progress" onClick={() => setModal('progress')} title={`已集齐 ${stats.copies.toLocaleString()} / ${stats.needed.toLocaleString()} 张构筑数量，点击查看完整收藏进度`} aria-label="查看收藏进度" disabled={loading || !!error}>
         <span>已拥有 <b>{stats.ownedTypes.toLocaleString()}</b> / {stats.types.toLocaleString()} 种 <em>构筑 {stats.percent}%</em></span>
         <span className="progress-track"><span style={{ width: `${stats.percent}%` }} /></span>
-      </button>
-      <div className="sync-control"><div className="sync-time-copy"><span>最近同步</span><time className="last-sync-time" dateTime={snapshot.meta.importedAt || undefined} title={snapshot.meta.importedAt ? `最近同步：${new Date(snapshot.meta.importedAt).toLocaleString('zh-CN')}` : '尚未同步'}>
+      </button></>}
+      {collectionTool ? <div className="sync-control"><div className="sync-time-copy"><span>最近同步</span><time className="last-sync-time" dateTime={snapshot.meta.importedAt || undefined} title={snapshot.meta.importedAt ? `最近同步：${new Date(snapshot.meta.importedAt).toLocaleString('zh-CN')}` : '尚未同步'}>
           <span className="sync-time-full">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '尚未同步'}</span>
           <span className="sync-time-short">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '未同步'}</span>
         </time></div>
         <button className="gold-button sync-button" aria-label={syncBusy ? '正在同步收藏' : syncPreferences.defaultMethod === 'file' ? '导入收藏 JSON 文件' : '立即同步收藏'} disabled={syncBusy} title={syncBusy ? '正在同步收藏' : syncPreferences.defaultMethod === 'file' ? '选择收藏 JSON 文件导入' : '立即从 HSReplay 同步收藏'} onClick={syncDefault}><Icon className={syncBusy ? 'sync-icon is-syncing' : 'sync-icon'} name="sync" /></button>
         <input ref={mainSyncFile} type="file" accept=".json,application/json" aria-label="选择收藏 JSON 文件以同步收藏" hidden onChange={importMainSyncFile} />
-      </div></>}
+      </div> : null}
     </header>
     <div className="pack-page-host" hidden={!packPage}><Packs view={packPage ? view : 'pack-records'} cards={cards} onNavigate={setView} onNotice={setNotice} /></div>
     <div className="ac-page-host" hidden={view !== 'achievements'}>{view === 'achievements' || achievementsVisited ? <Suspense fallback={<p role="status">正在载入成就进度…</p>}><Achievements cards={cards} hasCollection={!!snapshot.meta.importedAt || Object.keys(snapshot.collection).length > 0} loading={loading} error={error} onRetry={() => setReload(value => value + 1)} onCollection={showAchievementCollection} onCard={selectCard} onNotice={setNotice} /></Suspense> : null}</div>
