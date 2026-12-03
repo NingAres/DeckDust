@@ -12,6 +12,15 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 - Dust estimates use ordinary card crafting prices and exclude core and free cards. Explain that the estimate does not imply every event card is craftable.
 - Validate imports fully before writing. Back up first and replace data transactionally. Invalid or empty data must not overwrite a valid collection.
 
+## Achievement rewards
+
+- The collection tools include an achievement-progress view: two columns of reward-card rows, continuous scrolling without pagination. Each row identifies the card, finish, quantity, expansion, achievement requirement and progress, with a jump into the relevant collection.
+- Use a solid background consistent with the other collection tools. The full requested-quality card occupies the left side of each row; supporting information sits on the right. Keep methodology and catalogue-scope explanations in collapsed help, tooltips or technical documentation.
+- Collection requirements count distinct original DBF IDs across the first four quality slots. Core reprints do not satisfy original-set requirements. The jump shows only the exact eligible card pool and its missing cards; completed requirements can open the full eligible pool.
+- Current collection is an estimate of historical collection achievements. Keep requirement progress, reward ownership and in-game claim status distinct. Missing imports or incomplete requirement data must display unknown progress.
+- Collection exports contain no gameplay, Honor or class-win counters. Optional manual counters are stored on this device, can be cleared to unknown and are excluded from the SQLite cloud-backup scope. Shared gameplay/class counters update all related rewards.
+- The reward catalogue records its verification date and sources, includes current Core golden-card rewards, and labels removed historical reward paths. Card backs, hero skins, coins, card packs, purchases and rewards tracks are outside this target-card list.
+
 ## Decks
 
 - Summarize entries by DBF ID and preserve per-quality counts in JSON exports. Deck codes do not encode quality.

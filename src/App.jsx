@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './components/Icon.jsx';
 import UnavailableState from './components/UnavailableState.jsx';
@@ -23,12 +23,16 @@ import { compareSetsByRelease } from './collection/set-order.js';
 import { readSyncPreferences, saveSyncPreferences } from './collection/syncPreferences.js';
 import CompareTools from './decks/CompareTools.jsx';
 import CollectionStats from './collection-stats/CollectionStats.jsx';
+const Achievements = lazy(() => import('./achievements/Achievements.jsx'));
 
 const EMPTY_SNAPSHOT = { collection: {}, meta: {}, hasBackup: false };
 const PACK_PAGES = [['pack', '开包记录', 'pack-records'], ['chart', '开包分析', 'pack-analysis'], ['collection', '开包总览', 'pack-overview']];
 
 export default function App() {
-  const [view, setView, mainRef] = useViewTransition(() => ['collection', 'decks', 'collection-stats', 'compare', ...PACK_PAGES.map(([, , key]) => key)].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'collection');
+  const [view, setView, mainRef] = useViewTransition(() => ['collection', 'decks', 'collection-stats', 'achievements', 'compare', ...PACK_PAGES.map(([, , key]) => key)].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'collection');
+  const [achievementScope, setAchievementScope] = useState(null);
+  const [achievementsVisited, setAchievementsVisited] = useState(view === 'achievements');
+  useEffect(() => { if (view === 'achievements') setAchievementsVisited(true); }, [view]);
   const [catalog, setCatalog] = useState([]);
   const [cardReferences, setCardReferences] = useState([]);
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
@@ -118,7 +122,8 @@ export default function App() {
   const collectionCards = useMemo(() => !building ? cards : deckOnly
     ? deckCollectionCards(deckController.draft, cards, deckController.deckOnlyRetainedIds) : cards.filter(card => eligibleForDeck(card, deckController.heroClass)),
     [cards, building, deckOnly, deckController.draft, deckController.deckOnlyRetainedIds, deckController.heroClass]);
-  const scoped = useMemo(() => scopeCards(collectionCards, { ...filters, query }), [collectionCards, filters, query]);
+  const scoped = useMemo(() => scopeCards(!building && achievementScope
+    ? collectionCards.filter(card => achievementScope.ids.has(card.dbfId)) : collectionCards, { ...filters, query }), [collectionCards, filters, query, building, achievementScope]);
   const result = useMemo(() => deckOnly ? scoped.filter(card => (!filters.quality || card.displayQuality === filters.quality)
     && (filters.ownership === 'owned' ? !card.deckMissing : ['missing', 'incomplete'].includes(filters.ownership) ? card.deckMissing > 0 : true))
     : expandQualityCards(filterAndSort(scoped, filters), filters.quality), [scoped, filters, deckOnly]);
@@ -127,14 +132,27 @@ export default function App() {
   const currentPage = Math.min(page, Math.max(0, Math.ceil(result.length / 10) - 1));
   const visible = result.slice(currentPage * 10, currentPage * 10 + 10);
   const nextPageCards = useMemo(() => result.slice((currentPage + 1) * 10, (currentPage + 2) * 10), [result, currentPage]);
-  const updateFilters = useCallback(change => { setFilters(previous => ({ ...previous, ...change })); setPage(0); }, []);
+  const updateFilters = useCallback(change => {
+    if (['set', 'format', 'class'].some(key => key in change)) setAchievementScope(null);
+    setFilters(previous => ({ ...previous, ...change })); setPage(0);
+  }, []);
   const showMissingCollection = useCallback(set => {
+    setAchievementScope(null);
     setBuildingActive(false);
     filtersBeforeBuild.current = null;
     setFilters({ ...DEFAULT_FILTERS, set, ownership: 'missing', threshold: '1' });
     setPage(0);
     setModal(null);
     setView('collection');
+  }, [setView]);
+  const showAchievementCollection = useCallback((entry, progress) => {
+    setBuildingActive(false);
+    filtersBeforeBuild.current = null;
+    const pool = entry.criterion ? progress.pool : progress.reward ? [progress.reward] : [];
+    setAchievementScope({ title: entry.title, ids: new Set(pool.map(card => card.dbfId)), missing: !!entry.criterion && !progress.satisfied });
+    setFilters({ ...DEFAULT_FILTERS, set: entry.criterion?.set || (entry.criterion ? '' : progress.reward?.set || ''),
+      ownership: entry.criterion && !progress.satisfied ? 'missing' : '', threshold: '1', quality: entry.criterion ? '' : entry.quality });
+    setPage(0); setModal(null); setView('collection');
   }, [setView]);
   const selectCard = useCallback(card => { setSelectedCard(card.dbfId); setSelectedQuality(card.displayQuality || ''); setModal('card'); }, []);
   const selectDeckCard = selectCard;
@@ -219,17 +237,18 @@ export default function App() {
   return <div className="shell">
     <nav className="rail" aria-label="主导航"><div className="crest"><img src={brand} className="hs-brand-sigil" alt="炉石传说" /></div>
       <div className="rail-section-label">收藏工具</div>
-      <button className={`nav ${view === "collection" ? "active" : ""}`} aria-current={view === "collection" ? "page" : undefined} onClick={() => setView("collection")}><b><Icon name="collection" /></b><span>我的收藏</span></button>
+      <button className={`nav ${view === "collection" ? "active" : ""}`} aria-current={view === "collection" ? "page" : undefined} onClick={() => { setAchievementScope(null); setView("collection"); }}><b><Icon name="collection" /></b><span>我的收藏</span></button>
       <button className={`nav ${view === "decks" ? "active" : ""}`} aria-current={view === "decks" ? "page" : undefined} onClick={() => setView("decks")}><b><Icon name="deck" /></b><span>我的套牌</span></button>
       <button className={`nav ${view === 'collection-stats' ? 'active' : ''}`} aria-label="收藏统计" title="收藏统计" aria-current={view === 'collection-stats' ? 'page' : undefined} onClick={() => setView('collection-stats')}><b><Icon name="pie" /></b><span>收藏统计</span></button>
+      <button className={`nav ${view === 'achievements' ? 'active' : ''}`} aria-current={view === 'achievements' ? 'page' : undefined} onClick={() => setView('achievements')}><b><Icon name="trophy" /></b><span>成就进度</span></button>
       {PACK_PAGES.map(([icon, name, key], index) => <div className="nav-entry" key={key}>{index === 0 ? <div className="rail-section-label">开包工具</div> : null}
         <button className={`nav pack-nav ${view === key ? 'active' : ''}`} aria-label={name} title={name} aria-current={view === key ? 'page' : undefined} onClick={() => setView(key)}><b><Icon name={icon} /></b><span>{name}</span></button>
       </div>)}
       <button className={`nav ${view === 'compare' ? 'active' : ''}`} onClick={() => setView('compare')}><b><Icon name="compare" /></b><span>对比工具</span></button>
       <div className="rail-spacer" /><button className="nav" onClick={() => setModal('settings')}><b><Icon name="settings" /></b><span>设置</span></button>
     </nav>
-    <main className="main" ref={mainRef}><header className="top"><div className="top-title"><small>{view === 'collection-stats' ? 'COLLECTION INSIGHTS' : packPage ? { 'pack-records': 'PACK HISTORY', 'pack-analysis': 'PACK ANALYSIS', 'pack-overview': 'PACK OVERVIEW' }[view] : view === 'compare' ? 'DECK COMPARISON' : 'HEARTHSTONE COLLECTION'}</small><h1>{view === 'collection-stats' ? '收藏统计' : packPage ? packPage[1] : view === 'compare' ? '对比工具' : view === 'decks' ? '我的套牌' : className ? `${className}收藏` : '我的收藏'}</h1></div>
-      {view === 'collection-stats' ? <div className="pack-top-context"><span>我的收藏</span><b>扩展包 · 稀有度 · 卡牌品质</b></div> : packPage ? <div className="pack-top-context"><span>开包工具</span><b>记录 · 分析 · 总览</b></div> : view === 'compare' ? <div className="pack-top-context"><span>对比分析</span><b>卡组差异 · 开包数据</b></div> : <><button className="top-progress" onClick={() => setModal('progress')} title={`已集齐 ${stats.copies.toLocaleString()} / ${stats.needed.toLocaleString()} 张构筑数量，点击查看完整收藏进度`} aria-label="查看收藏进度" disabled={loading || !!error}>
+    <main className="main" ref={mainRef}><header className="top"><div className="top-title"><small>{view === 'achievements' ? 'COLLECTION ACHIEVEMENTS' : view === 'collection-stats' ? 'COLLECTION INSIGHTS' : packPage ? { 'pack-records': 'PACK HISTORY', 'pack-analysis': 'PACK ANALYSIS', 'pack-overview': 'PACK OVERVIEW' }[view] : view === 'compare' ? 'DECK COMPARISON' : view === 'collection' && achievementScope ? achievementScope.title : 'HEARTHSTONE COLLECTION'}</small><h1>{view === 'achievements' ? '成就进度' : view === 'collection-stats' ? '收藏统计' : packPage ? packPage[1] : view === 'compare' ? '对比工具' : view === 'decks' ? '我的套牌' : achievementScope ? achievementScope.missing ? '成就所缺卡牌' : '成就所需收藏' : className ? `${className}收藏` : '我的收藏'}</h1></div>
+      {view === 'achievements' ? <div className="pack-top-context"><span>收藏工具</span><b>奖励卡牌 · 成就条件 · 我的进度</b></div> : view === 'collection-stats' ? <div className="pack-top-context"><span>我的收藏</span><b>扩展包 · 稀有度 · 卡牌品质</b></div> : packPage ? <div className="pack-top-context"><span>开包工具</span><b>记录 · 分析 · 总览</b></div> : view === 'compare' ? <div className="pack-top-context"><span>对比分析</span><b>卡组差异 · 开包数据</b></div> : <>{view === 'collection' && achievementScope ? <button className="ac-back-button" onClick={() => setView('achievements')}>返回成就进度</button> : null}<button className="top-progress" onClick={() => setModal('progress')} title={`已集齐 ${stats.copies.toLocaleString()} / ${stats.needed.toLocaleString()} 张构筑数量，点击查看完整收藏进度`} aria-label="查看收藏进度" disabled={loading || !!error}>
         <span>已拥有 <b>{stats.ownedTypes.toLocaleString()}</b> / {stats.types.toLocaleString()} 种 <em>构筑 {stats.percent}%</em></span>
         <span className="progress-track"><span style={{ width: `${stats.percent}%` }} /></span>
       </button>
@@ -242,6 +261,7 @@ export default function App() {
       </div></>}
     </header>
     <div className="pack-page-host" hidden={!packPage}><Packs view={packPage ? view : 'pack-records'} cards={cards} onNavigate={setView} onNotice={setNotice} /></div>
+    <div className="ac-page-host" hidden={view !== 'achievements'}>{view === 'achievements' || achievementsVisited ? <Suspense fallback={<p role="status">正在载入成就进度…</p>}><Achievements cards={cards} hasCollection={!!snapshot.meta.importedAt || Object.keys(snapshot.collection).length > 0} loading={loading} error={error} onRetry={() => setReload(value => value + 1)} onCollection={showAchievementCollection} onCard={selectCard} onNotice={setNotice} /></Suspense> : null}</div>
     {view === 'collection-stats' && <CollectionStats cards={cards} loading={loading} error={error} onRetry={() => setReload(value => value + 1)} onShowMissing={showMissingCollection} />}
     {view === 'decks' && <Decks cards={cards} cardReferences={deckController.cardReferences} loading={loading} collectionError={error} onRetryCollection={() => setReload(value => value + 1)} controller={deckController} onNotice={setNotice} />}
     {view === 'compare' && <CompareTools decks={deckController.decks} cards={cards} cardReferences={deckController.cardReferences} loading={loading || !deckController.ready} artMode={deckArtMode} />}
@@ -260,7 +280,7 @@ export default function App() {
     </section>{building && <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} />}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
-    <span className="sr-only" role="status">{view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>
+    <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>
     <DeckDialogs controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onReferences={setCardReferences} onNotice={setNotice} artMode={deckArtMode} />
     {modal === 'card' && card ? <CardDetails card={card} preferredQuality={selectedQuality || filters.quality} onClose={closeModal} /> : null}
     {modal === 'settings' ? <SyncDialog snapshot={snapshot} onUpdated={updated} onClose={closeModal} syncPreferences={syncPreferences} onSyncPreferencesChange={updateSyncPreferences} deckArtMode={deckArtMode} onDeckArtModeChange={updateDeckArtMode} onNotice={setNotice} /> : null}

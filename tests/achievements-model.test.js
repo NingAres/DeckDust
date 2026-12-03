@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ACHIEVEMENTS, indexCards, requiredCards, achievementProgress, readCounters, saveCounter, RECORD_KEY } from '../src/achievements/model.js';
+
+const catalog = JSON.parse(readFileSync(new URL('../hearthstone_cards_latest.json', import.meta.url), 'utf8'));
+const cards = catalog.filter(c => c.collectible && !['CORE_HIDDEN', 'VANILLA', 'HERO_SKINS'].includes(c.set))
+  .map(c => ({ ...c, counts: [0, 0, 0, 0] }));
+const index = indexCards(cards);
+const parrot = ACHIEVEMENTS.find(e => e.title === '不死海魔');
+
+test('all reward rows resolve to the original collectible identity and complete condition pools', () => {
+  assert.equal(new Set(ACHIEVEMENTS.map(e => e.id)).size, ACHIEVEMENTS.length);
+  for (const entry of ACHIEVEMENTS) {
+    const reward = index.byId.get(entry.cardId);
+    assert.ok(reward, entry.id);
+    assert.ok(entry.target > 0 && entry.count > 0, entry.id);
+    assert.equal(reward.name, entry.name);
+    if (entry.criterion) {
+      const pool = requiredCards(entry, index);
+      assert.ok(pool.length >= entry.target, `${entry.title}: ${pool.length} / ${entry.target}`);
+      assert.equal(new Set(pool.map(c => c.dbfId)).size, pool.length);
+      assert.ok(pool.every(c => c.set !== 'CORE'));
+    }
+  }
+});
+
+test('classic pirates, murlocs and legendary rewards use fixed historical pools', () => {
+  assert.equal(requiredCards(parrot, index).length, 6);
+  assert.equal(parrot.count, 2);
+  const murloc = ACHIEVEMENTS.find(e => e.title === '鱼人成群');
+  assert.equal(requiredCards(murloc, index).length, 4);
+  assert.ok(requiredCards(murloc, index).every(c => ['RARE', 'EPIC'].includes(c.rarity)));
+  const classic = ACHIEVEMENTS.find(e => e.title === '经典传说收藏家');
+  assert.equal(requiredCards(classic, index).length, 36);
+});
+
+test('progress merges only the four collection variants and counts each card kind once', () => {
+  const pool = requiredCards(parrot, index);
+  const changed = indexCards(cards.map(c => ({ ...c, counts: c.id === pool[0].id ? [2, 2, 1, 1, 99]
+    : c.id === pool[1].id ? [0, 0, 0, 0, 99] : c.id === pool[2].id ? [0, 0, 0, 1] : [0, 0, 0, 0] })));
+  const p = achievementProgress(parrot, changed);
+  assert.equal(p.current, 2);
+  assert.equal(p.missing.length, 4);
+  assert.equal(p.rewardOwned, 0);
+});
+
+test('Core reprints and reward ownership do not imply original achievement completion', () => {
+  const pool = requiredCards(parrot, index);
+  const original = pool[0];
+  const changed = indexCards([...cards.map(c => ({ ...c, counts: c.id === parrot.cardId ? [2, 0, 0, 0] : [0, 0, 0, 0] })),
+    { ...original, id: 'CORE_'+original.id, dbfId: 999999, set: 'CORE', counts: [2, 2, 0, 0] }]);
+  const p = achievementProgress(parrot, changed);
+  assert.equal(p.current, 0);
+  assert.equal(p.rewardOwned, 2);
+  assert.equal(p.satisfied, false);
+});
+
+test('unavailable collection and incomplete catalogues are unknown, never false zero progress', () => {
+  assert.equal(achievementProgress(parrot, index, {}, false).current, null);
+  const pool = requiredCards(parrot, index);
+  const incomplete = indexCards(cards.filter(c => c.id !== pool[0].id));
+  assert.equal(achievementProgress(parrot, incomplete).current, null);
+  assert.equal(achievementProgress(parrot, incomplete).unavailable, true);
+});
+
+test('unknown gameplay progress stays unknown even when the reward is owned', () => {
+  const entry = ACHIEVEMENTS.find(e => e.title === '海洋大学');
+  const changed = indexCards(cards.map(c => ({ ...c, counts: c.id === entry.cardId ? [0, 2, 0, 0] : c.counts })));
+  assert.equal(achievementProgress(entry, changed).current, null);
+  assert.equal(achievementProgress(entry, changed).rewardOwned, 2);
+  assert.equal(achievementProgress(entry, changed, { [entry.counterKey]: 99 }).current, 16);
+});
+
+test('staged rewards share game counters and retain individual reward totals', () => {
+  const staged = ACHIEVEMENTS.find(e => e.title === '最高安全等级');
+  assert.deepEqual(staged.stages.map(s => s.target).sort((a,b) => a-b), [15, 50]);
+  assert.equal(staged.count, 2);
+  const honor = ACHIEVEMENTS.filter(e => e.title === '为了雷矛！');
+  assert.equal(new Set(honor.map(e => e.counterKey)).size, 1);
+  assert.equal(achievementProgress(honor[0], index, { [honor[0].counterKey]: 7200 }).satisfied, true);
+});
+
+test('counter storage validates writes, tolerates corruption and permits reset to unknown', () => {
+  let saved = '';
+  const storage = { getItem: () => saved, setItem: (key, value) => { assert.equal(key, RECORD_KEY); saved = value; } };
+  const key = 'wins-MAGE';
+  let records = saveCounter({}, key, 250, storage);
+  assert.equal(readCounters(storage)[key], 250);
+  records = saveCounter(records, key, null, storage);
+  assert.deepEqual(records, {});
+  assert.throws(() => saveCounter(records, key, -1, storage));
+  assert.throws(() => saveCounter(records, key, 0.5, storage));
+  assert.throws(() => saveCounter(records, key, 1, { setItem: () => { throw new Error('storage unavailable'); } }));
+  saved = '{bad json'; assert.deepEqual(readCounters(storage), {});
+  saved = JSON.stringify({ [key]: 1.5, other: 42 }); assert.deepEqual(readCounters(storage), {});
+});
