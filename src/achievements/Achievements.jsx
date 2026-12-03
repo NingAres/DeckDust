@@ -5,16 +5,17 @@ import UnavailableState from '../components/UnavailableState.jsx';
 import CardArt from '../collection/CardArt.jsx';
 import { SET_NAMES } from '../collection/model.js';
 import { compareSetsByRelease } from '../collection/set-order.js';
-import { ACHIEVEMENTS, CATALOG_INFO, QUALITY_LABELS, indexCards, achievementProgress, groupAchievementRewards, readCounters, saveCounter } from './model.js';
+import { ACHIEVEMENTS, CATALOG_INFO, QUALITY_LABELS, indexCards, achievementProgress, groupAchievementRewards, layoutExpansionGroups, readCounters, saveCounter } from './model.js';
 import './achievements.css';
 
-const CATEGORIES = [['all', '全部'], ['collection', '收藏解锁'], ['challenge', '对局挑战'], ['history', '历史奖励']];
+const CATEGORIES = [['all', '全部'], ['collection', '收藏解锁'], ['challenge', '对局挑战']];
 const EMPTY_COUNTS = {};
 
 /** Load the full requested-quality card only as its row approaches the viewport. */
 function RewardArt({ card, quality }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
+  const [ratio, setRatio] = useState(256 / 333);
   useEffect(() => {
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
@@ -22,29 +23,28 @@ function RewardArt({ card, quality }) {
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  return <span ref={ref} className="ac-full-card">{visible ? <CardArt card={card} quality={quality} /> : null}</span>;
+  return <span ref={ref} className="ac-full-card" style={{ '--ac-card-ratio': ratio }}>{visible ? <CardArt card={card} quality={quality} trim onAspectRatio={setRatio} /> : null}</span>;
 }
 
 /** One target reward card per row, with its source expansion, requirement and independently sourced progress. */
 function RewardRow({ entry, progress, onCollection, onRecord, onCard }) {
   const { reward, current, percent, satisfied, rewardOwned } = progress;
   return <article className={`ac-row ac-quality-${entry.quality} ${satisfied ? 'ac-satisfied' : ''}`}>
+    <span className={`ac-ownership-stamp ${rewardOwned === null ? 'ac-stamp-unknown' : rewardOwned > 0 ? 'ac-stamp-owned' : 'ac-stamp-missing'}`}>{rewardOwned === null ? '待同步' : rewardOwned > 0 ? '已拥有' : '未拥有'}</span>
     <button className="ac-art" onClick={() => onCard({ ...reward, displayQuality: entry.quality })} disabled={!reward} aria-label={`查看${QUALITY_LABELS[entry.quality]}${entry.name}卡牌详情`}>
       {reward ? <RewardArt card={reward} quality={entry.quality} /> : <Icon name="collection" />}
     </button>
     <div className="ac-row-content">
-      <div className="ac-reward-heading"><h3>{entry.name}<small>×{entry.count}</small></h3>
-        <div className="ac-ownership-slot">{rewardOwned > 0 ? <span className="ac-owned"><Icon name="check" />已拥有</span> : null}</div></div>
-      <div className="ac-set">{QUALITY_LABELS[entry.quality]} · {entry.set === 'EXPERT1' ? '经典 / 怀旧' : SET_NAMES[entry.set] || entry.set}</div>
+      <div className="ac-reward-heading"><h3>{entry.name}<small>×{entry.count}</small><span className={`ac-card-quality ac-card-quality-${entry.quality}`}>{QUALITY_LABELS[entry.quality]}</span></h3></div>
       <div className="ac-achievement-name"><Icon name="trophy" /><b>{entry.title}</b></div>
       <p className="ac-condition">{entry.description}</p>
-      <div className="ac-progress"><div className="ac-progress-copy"><span title={entry.criterion ? '按当前收藏估算，游戏历史记录可能不同' : '游戏内计数需手动记录'}>{entry.category === 'history' ? '已移除' : progress.unavailable ? '暂不可用' : current === null ? entry.criterion ? '待同步' : '未记录' : satisfied ? entry.criterion ? '已集齐' : '已完成' : '进度'}</span>
+      <div className="ac-progress"><div className="ac-progress-copy"><span title={entry.criterion ? '按当前收藏估算，游戏历史记录可能不同' : '游戏内计数需手动记录'}>{progress.unavailable ? '暂不可用' : current === null ? entry.criterion ? '待同步' : '未记录' : satisfied ? entry.criterion ? '已集齐' : '已完成' : '进度'}</span>
         <strong>{current === null ? '—' : current.toLocaleString()}<small> / {entry.target.toLocaleString()}</small></strong></div>
       <div className={`ac-meter ${current === null ? 'ac-meter-unknown' : ''}`} role="progressbar" aria-label={`${entry.name}成就条件进度`} aria-valuemin={0} aria-valuemax={entry.target} aria-valuenow={current ?? undefined} aria-valuetext={current === null ? '进度未知' : `${current} / ${entry.target}，${progress.basis}`}><span style={{ width: `${percent || 0}%` }} /></div></div>
       <div className="ac-row-actions">
         <span>{rewardOwned === null ? '未同步' : `已拥有 ${rewardOwned} / ${entry.count}`}</span>
         {entry.criterion ? <button onClick={() => onCollection(entry, progress)} disabled={current === null}>{satisfied ? '查看所需收藏' : '查看缺卡'}<Icon name="right" /></button> :
-          <><button onClick={() => onCollection(entry, progress)} disabled={!reward}>查看收藏<Icon name="right" /></button>{entry.category !== 'history' ? <button onClick={() => onRecord(entry)} aria-label={`记录${entry.name}的成就进度`}><Icon name="pencil" />记录进度</button> : null}</>}
+          <><button onClick={() => onCollection(entry, progress)} disabled={!reward}>查看收藏<Icon name="right" /></button><button onClick={() => onRecord(entry)} aria-label={`记录${entry.name}的成就进度`}><Icon name="pencil" />记录进度</button></>}
       </div>
     </div>
   </article>;
@@ -78,8 +78,9 @@ export default function Achievements({ cards, hasCollection, loading, error, onR
   useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [category, set, status]);
   const index = useMemo(() => indexCards(cards), [cards]);
   const rows = useMemo(() => ACHIEVEMENTS.map(entry => ({ entry, progress: achievementProgress(entry, index, counters, hasCollection) })), [index, counters, hasCollection]);
-  const sets = useMemo(() => [...new Set(ACHIEVEMENTS.filter(e => category === 'all' || e.category === category).map(e => e.set))].sort((a, b) => compareSetsByRelease(b, a)), [category]);
+  const sets = useMemo(() => [...new Set(ACHIEVEMENTS.filter(e => category === 'all' || e.category === category).map(e => e.set))].sort(compareSetsByRelease), [category]);
   const groups = useMemo(() => groupAchievementRewards(rows, { category, set, ownership: status }), [rows, category, set, status]);
+  const sections = useMemo(() => layoutExpansionGroups(groups), [groups]);
   const resultCount = groups.reduce((count, group) => count + group.rewards.length, 0);
   function save(key, value) {
     setCounters(saveCounter(counters, key, value));
@@ -93,7 +94,7 @@ export default function Achievements({ cards, hasCollection, loading, error, onR
         <span className="ac-result-count" role="status">{resultCount} 种奖励</span>
       </div>
       {!hasCollection && !loading && !error ? <p className="ac-category-note">同步收藏后显示进度。</p> : null}
-      {loading ? <p className="ac-empty" role="status">正在载入收藏与成就进度…</p> : error ? <UnavailableState title="成就进度暂时无法计算" message={error} onRetry={onRetry} /> : resultCount ? <div className="ac-expansions">{groups.map(group => <section className="ac-expansion" key={group.set} aria-labelledby={`ac-set-${group.set}`}><header className="ac-expansion-heading"><h2 id={`ac-set-${group.set}`}>{SET_NAMES[group.set] || group.set}</h2><span>{group.rewards.length} 种奖励</span></header><div className="ac-rewards">{group.rewards.map(({ entry, progress }) => <RewardRow key={entry.id} entry={entry} progress={progress} onCollection={onCollection} onRecord={setRecord} onCard={onCard} />)}</div></section>)}</div> : <div className="ac-empty"><Icon name="search" /><h3>没有符合条件的奖励</h3><p>试试其他版本或清除筛选。</p><button className="simple-button" onClick={() => { setSet(''); setStatus('all'); }}>清除筛选</button></div>}
+      {loading ? <p className="ac-empty" role="status">正在载入收藏与成就进度…</p> : error ? <UnavailableState title="成就进度暂时无法计算" message={error} onRetry={onRetry} /> : resultCount ? <div className="ac-expansions">{sections.map(group => <section className={`ac-expansion ${group.paired ? 'ac-expansion-paired' : ''}`} key={group.set} aria-labelledby={`ac-set-${group.set}`}><header className="ac-expansion-heading"><h2 id={`ac-set-${group.set}`}>{SET_NAMES[group.set] || group.set}</h2><span>{group.rewards.length} 种奖励</span></header><div className="ac-rewards">{group.rewards.map(({ entry, progress }) => <RewardRow key={entry.id} entry={entry} progress={progress} onCollection={onCollection} onRecord={setRecord} onCard={onCard} />)}</div></section>)}</div> : <div className="ac-empty"><Icon name="search" /><h3>没有符合条件的奖励</h3><p>试试其他版本或清除筛选。</p><button className="simple-button" onClick={() => { setSet(''); setStatus('all'); }}>清除筛选</button></div>}
       <footer className="ac-footnote"><details><summary>说明与来源</summary><p>资料截至 {CATALOG_INFO.checkedAt}（{CATALOG_INFO.through}）。本页列出奖励指定卡牌的成就，不含随机卡牌、卡牌包、外观、商店或奖励路线本身。领取状态以游戏内为准。</p><p>同一奖励的分阶段成就合并显示，数量为该途径总奖励。收集进度按当前收藏估算，每种至少一张；已分解卡牌可能使估算低于游戏历史记录。核心重印不代替原版；拥有奖励不代表通过该成就获得。对局进度为本机手动记录，不包含在现有云备份中。</p>{CATALOG_INFO.sources.map((source, i) => <a key={source} href={source} target="_blank" rel="noreferrer">{['Hearthstone Wiki 奖励索引','旅法师营地历史奖励汇总','官方 37.0 补丁说明','官方紫罗兰监狱奖励指南','官方大地的裂变奖励说明'][i]}</a>)}</details></footer>
     </div></div>
     {record ? <RecordDialog entry={record} counters={counters || EMPTY_COUNTS} onSave={save} onClose={() => setRecord(null)} /> : null}

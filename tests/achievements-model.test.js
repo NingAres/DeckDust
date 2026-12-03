@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ACHIEVEMENTS, indexCards, requiredCards, achievementProgress, groupAchievementRewards, readCounters, saveCounter, RECORD_KEY } from '../src/achievements/model.js';
+import { ACHIEVEMENTS, indexCards, requiredCards, achievementProgress, groupAchievementRewards, layoutExpansionGroups, readCounters, saveCounter, RECORD_KEY } from '../src/achievements/model.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../hearthstone_cards_latest.json', import.meta.url), 'utf8'));
 const cards = catalog.filter(c => c.collectible && !['CORE_HIDDEN', 'VANILLA', 'HERO_SKINS'].includes(c.set))
@@ -96,14 +96,26 @@ test('counter storage validates writes, tolerates corruption and permits reset t
   saved = JSON.stringify({ [key]: 1.5, other: 42 }); assert.deepEqual(readCounters(storage), {});
 });
 
-test('the reward list excludes Core and groups expansions chronologically with unowned cards first', () => {
-  assert.ok(ACHIEVEMENTS.every(entry => entry.category !== 'core' && entry.set !== 'CORE'));
+test('the reward list excludes Core and retired rewards, with newest expansions and unowned cards first', () => {
+  assert.ok(ACHIEVEMENTS.every(entry => !['core', 'history'].includes(entry.category) && entry.set !== 'CORE'));
   const row = (id, set, rewardOwned) => ({ entry: { id, set, category: 'collection', target: 1, name: id }, progress: { rewardOwned } });
   const rows = [row('owned-classic', 'EXPERT1', 1), row('new', 'BE', 0), row('missing-classic', 'EXPERT1', 0), row('old-gods', 'OG', 0)];
   const groups = groupAchievementRewards(rows);
-  assert.deepEqual(groups.map(g => g.set), ['EXPERT1', 'OG', 'BE']);
-  assert.deepEqual(groups[0].rewards.map(r => r.entry.id), ['missing-classic', 'owned-classic']);
+  assert.deepEqual(groups.map(g => g.set), ['BE', 'OG', 'EXPERT1']);
+  assert.deepEqual(groups[2].rewards.map(r => r.entry.id), ['missing-classic', 'owned-classic']);
   assert.equal(rows[0].entry.id, 'owned-classic');
+});
+
+test('only consecutive singleton expansions share a row, preserving order across runs and multi-card boundaries', () => {
+  const groups = sizes => sizes.map((size, i) => ({ set: String(i), rewards: Array.from({length:size}, () => ({})) }));
+  assert.deepEqual(layoutExpansionGroups(groups([1, 2, 1])).map(g => g.paired), [false, false, false]);
+  assert.deepEqual(layoutExpansionGroups(groups([2, 1, 1, 2])).map(g => g.paired), [false, true, true, false]);
+  const source = groups([1, 1, 1, 1, 1]);
+  const result = layoutExpansionGroups(source);
+  assert.deepEqual(result.map(g => g.paired), [true, true, true, true, false]);
+  assert.deepEqual(result.map(g => g.set), ['0', '1', '2', '3', '4']);
+  assert.equal(source[0].paired, undefined);
+  assert.deepEqual(layoutExpansionGroups([]), []);
 });
 
 test('ownership filters include partial target-quality ownership and keep unknown ownership out of missing', () => {

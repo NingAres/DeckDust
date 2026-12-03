@@ -6,22 +6,33 @@ export const CATALOG_INFO = { checkedAt: catalog.checkedAt, through: catalog.thr
 export const RECORD_KEY = 'deck-dust-achievement-counters-v1';
 export const QUALITY_LABELS = { normal: '普通', golden: '金色', diamond: '钻石', signature: '异画' };
 
-/** Group rewards chronologically by expansion, keeping unowned target-quality cards first within each group. */
+/** Group newest expansions first, keeping unowned target-quality cards first within each group. */
 export function groupAchievementRewards(rows, { category = 'all', set = '', ownership = 'all' } = {}) {
   const groups = new Map();
   for (const row of rows) {
     const { entry, progress } = row;
-    if (entry.category === 'core' || category !== 'all' && entry.category !== category || set && entry.set !== set) continue;
+    if (['core', 'history'].includes(entry.category) || category !== 'all' && entry.category !== category || set && entry.set !== set) continue;
     if (ownership === 'owned' && !(progress.rewardOwned > 0)) continue;
     if (ownership === 'missing' && progress.rewardOwned !== 0) continue;
     if (!groups.has(entry.set)) groups.set(entry.set, []);
     groups.get(entry.set).push(row);
   }
   const ownershipOrder = row => row.progress.rewardOwned === 0 ? 0 : row.progress.rewardOwned === null ? 1 : 2;
-  return [...groups].sort(([a], [b]) => compareSetsByRelease(b, a)).map(([set, rewards]) => ({ set,
+  return [...groups].sort(([a], [b]) => compareSetsByRelease(a, b)).map(([set, rewards]) => ({ set,
     rewards: rewards.sort((a, b) => ownershipOrder(a) - ownershipOrder(b)
-      || Number(a.entry.category === 'history') - Number(b.entry.category === 'history')
       || a.entry.target - b.entry.target || a.entry.name.localeCompare(b.entry.name, 'zh-CN')) }));
+}
+
+/** Pair consecutive one-reward expansions without changing order or mixing them with multi-reward sections. */
+export function layoutExpansionGroups(groups) {
+  const sections = [];
+  for (let i = 0; i < groups.length; i++) {
+    if (groups[i].rewards.length === 1 && groups[i + 1]?.rewards.length === 1) {
+      sections.push({ ...groups[i], paired: true }, { ...groups[i + 1], paired: true });
+      i++;
+    } else sections.push({ ...groups[i], paired: false });
+  }
+  return sections;
 }
 
 /** Index original card identities and set pools; Core copies never satisfy original-set requirements. */

@@ -2974,38 +2974,6 @@
         }
       ],
       "counterKey": "gameplay-Kobolds Legendary Collector"
-    },
-    {
-      "id": "NEW1_016-historical-golden",
-      "cardId": "NEW1_016",
-      "name": "船长的鹦鹉",
-      "set": "EXPERT1",
-      "category": "history",
-      "quality": "golden",
-      "count": 2,
-      "title": "金色不死海魔",
-      "description": "历史任务：收集对应全套金色海盗／鱼人。2016 年移除，现改为制作获取。",
-      "target": 1,
-      "criterion": null,
-      "source": "https://hearthstone.wiki.gg/wiki/Quest/2013-2016",
-      "stages": [],
-      "counterKey": "gameplay-Arrrrrr!!!"
-    },
-    {
-      "id": "EX1_062-historical-golden",
-      "cardId": "EX1_062",
-      "name": "老瞎眼",
-      "set": "EXPERT1",
-      "category": "history",
-      "quality": "golden",
-      "count": 1,
-      "title": "金色鱼人成群",
-      "description": "历史任务：收集对应全套金色海盗／鱼人。2016 年移除，现改为制作获取。",
-      "target": 1,
-      "criterion": null,
-      "source": "https://hearthstone.wiki.gg/wiki/Quest/2013-2016",
-      "stages": [],
-      "counterKey": "gameplay-Mrglglglgl!"
     }
   ]
 }
