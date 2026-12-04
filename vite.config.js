@@ -14,8 +14,10 @@ export default defineConfig({
     },
     transformIndexHtml: {
       order: 'post',
-      handler(html) {
-        return html.replace(/((?:src|href)="[^"]+\.(?:js|css))(?=")/g, `$1?v=${version}`);
+      handler() {
+        // Hashed asset names invalidate caches without changing module identity.
+        // The desktop launcher reads the build version from HTML metadata.
+        return [{ tag: 'meta', attrs: { name: 'deck-dust-version', content: version }, injectTo: 'head' }];
       },
     },
     closeBundle() {
