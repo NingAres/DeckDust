@@ -74,7 +74,7 @@ function RecordDialog({ entry, counters, onSave, onClose }) {
 /** Browse the complete researched reward catalogue without pagination; collection jumps retain exact criteria. */
 export default function Achievements({ cards, hasCollection, loading, error, onRetry, onCollection, onCard, onNotice }) {
   // Reuse the app's interruptible exit/entry transition; a single state keeps rapid filter changes coherent.
-  const [{ category, set, status }, changeFilters, resultsRef] = useComparisonMotion({ category: 'all', set: '', status: 'all' });
+  const [{ category, set, status }, changeFilters, resultsRef] = useComparisonMotion({ category: 'collection', set: '', status: 'missing' });
   const [record, setRecord] = useState(null);
   const [counters, setCounters] = useState(readCounters);
   const scrollRef = useRef(null);
