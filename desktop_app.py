@@ -98,8 +98,11 @@ class DesktopApi:
 
 
 def _frontend_url() -> str:
+    """Return the local entry URL with the generated HTML's build version."""
     index = ROOT / "web-dist" / "index.html"
-    match = re.search(r"[?&]v=([^\"&]+)", index.read_text(encoding="utf-8"))
+    html = index.read_text(encoding="utf-8")
+    match = (re.search(r'<meta name="deck-dust-version" content="([^"]+)"', html)
+             or re.search(r"[?&]v=([^\"&]+)", html))
     cache_key = match.group(1) if match else "current"
     return f"http://127.0.0.1:{PORT}/index.html?build={cache_key}"
 
