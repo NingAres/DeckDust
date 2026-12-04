@@ -29,7 +29,7 @@ function RewardArt({ card, quality }) {
 
 /** One target reward card per row, with its source expansion, requirement and independently sourced progress. */
 function RewardRow({ entry, progress, onCollection, onRecord, onCard }) {
-  const { reward, current, percent, satisfied, rewardOwned } = progress;
+  const { reward, current, percent, satisfied, rewardOwned, dustBudget } = progress;
   return <article className={`ac-row ac-quality-${entry.quality} ${satisfied ? 'ac-satisfied' : ''}`}>
     <span className={`ac-ownership-stamp ${rewardOwned === null ? 'ac-stamp-unknown' : rewardOwned > 0 ? 'ac-stamp-owned' : 'ac-stamp-missing'}`}>{rewardOwned === null ? '待同步' : rewardOwned > 0 ? '已拥有' : '未拥有'}</span>
     <button className="ac-art" onClick={() => onCard({ ...reward, displayQuality: entry.quality })} disabled={!reward} aria-label={`查看${QUALITY_LABELS[entry.quality]}${entry.name}卡牌详情`}>
@@ -39,6 +39,9 @@ function RewardRow({ entry, progress, onCollection, onRecord, onCard }) {
       <div className="ac-reward-heading"><h3>{entry.name}<small>×{entry.count}</small><span className={`ac-card-quality ac-card-quality-${entry.quality}`}>{QUALITY_LABELS[entry.quality]}</span></h3></div>
       <div className="ac-achievement-name"><Icon name="trophy" /><b>{entry.title}</b></div>
       <p className="ac-condition">{entry.description}</p>
+      {entry.criterion && !(rewardOwned > 0) ? <div className="ac-dust-budget" title={dustBudget === null ? '同步收藏并补全条件卡牌资料后计算预算。' : `按达标还缺的种类估算，每种一张普通卡；可选卡牌按费用从低到高计算。不含核心及免费卡${dustBudget.excluded ? `（另需获取 ${dustBudget.excluded} 种）` : ''}。部分活动卡需通过其他途径获得，预算不代表均可合成。`}>
+        <span>预估粉尘</span><strong><img src="/assets/pack-icons/dust.png" alt="" aria-hidden="true" />{dustBudget === null ? '—' : dustBudget.dust.toLocaleString('zh-CN')}</strong>
+      </div> : null}
       <div className="ac-progress"><div className="ac-progress-copy"><span title={entry.criterion ? '按当前收藏估算，游戏历史记录可能不同' : '游戏内计数需手动记录'}>{progress.unavailable ? '暂不可用' : current === null ? entry.criterion ? '待同步' : '未记录' : satisfied ? entry.criterion ? '已集齐' : '已完成' : '进度'}</span>
         <strong>{current === null ? '—' : current.toLocaleString()}<small> / {entry.target.toLocaleString()}</small></strong></div>
       <div className={`ac-meter ${current === null ? 'ac-meter-unknown' : ''}`} role="progressbar" aria-label={`${entry.name}成就条件进度`} aria-valuemin={0} aria-valuemax={entry.target} aria-valuenow={current ?? undefined} aria-valuetext={current === null ? '进度未知' : `${current} / ${entry.target}，${progress.basis}`}><span style={{ width: `${percent || 0}%` }} /></div></div>

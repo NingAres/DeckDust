@@ -1,5 +1,6 @@
 import catalog from './catalog.json' with { type: 'json' };
 import { compareSetsByRelease } from '../collection/set-order.js';
+import { craftingCost } from '../collection/model.js';
 
 export const ACHIEVEMENTS = catalog.entries;
 export const CATALOG_INFO = { checkedAt: catalog.checkedAt, through: catalog.through, sources: catalog.sources };
@@ -56,6 +57,15 @@ export function requiredCards(entry, index) {
 
 const owned = card => (card.counts || []).slice(0, 4).some(count => count > 0);
 
+/** Estimate the cheapest remaining distinct types for this threshold, one ordinary copy per type. */
+function collectionDustBudget(entry, current, missing) {
+  if (!entry.criterion || current === null) return null;
+  const prices = missing.map(craftingCost).sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
+    .slice(0, Math.max(0, entry.target - current));
+  if (prices.some(price => price === null)) return null;
+  return { dust: prices.reduce((sum, price) => sum + price, 0), excluded: prices.filter(price => price === 0).length };
+}
+
 /** Keep reward ownership separate from achievement completion and unknown game counters. */
 export function achievementProgress(entry, index, counters = {}, hasCollection = true) {
   const reward = index.byId.get(entry.cardId);
@@ -68,7 +78,9 @@ export function achievementProgress(entry, index, counters = {}, hasCollection =
   const current = entry.category === 'history' ? null : entry.criterion
     ? hasCollection && !unavailable ? Math.min(entry.target, pool.filter(owned).length) : null
     : Number.isSafeInteger(manual) && manual >= 0 ? Math.min(entry.target, manual) : null;
-  return { reward, rewardOwned, pool, missing: pool.filter(card => !owned(card)), unavailable, current,
+  const missing = pool.filter(card => !owned(card));
+  return { reward, rewardOwned, pool, missing, unavailable, current,
+    dustBudget: collectionDustBudget(entry, current, missing),
     percent: current === null ? null : Math.round(current / entry.target * 100),
     satisfied: current !== null && current >= entry.target,
     basis: entry.criterion ? '当前收藏估算' : '本机手动记录' };

@@ -34,6 +34,11 @@ const EMPTY_COUNTS = [0, 0, 0, 0];
 const QUALITY_INDEX = Object.fromEntries(QUALITIES.map(([key, , index]) => [key, index]));
 const DUST = { FREE: 0, COMMON: 40, RARE: 100, EPIC: 400, LEGENDARY: 1600 };
 
+/** Ordinary crafting price for one copy; Core/free cards cost no dust, unknown rarities stay unknown. */
+export function craftingCost(card) {
+  return card.set === 'CORE' ? 0 : DUST[card.rarity] ?? null;
+}
+
 export function textOnly(text = '') {
   return text.replace(/<[^>]*>/g, '').replace(/\[x\]/g, '').replace(/\$(\d+)/g, '$1').replace(/#(\d+)/g, '$1');
 }
@@ -88,7 +93,7 @@ export function progress(cards, quality = '') {
     totals.copies += Math.min(required, owned);
     totals.needed += required;
     totals.missing += missing;
-    totals.dust += missing * (card.set === 'CORE' ? 0 : (DUST[card.rarity] || 0));
+    totals.dust += missing * (craftingCost(card) || 0);
     card.counts.slice(0, 4).forEach((count, index) => { totals.quality[index] += count; });
   }
   totals.percent = totals.needed ? Math.round(totals.copies / totals.needed * 1000) / 10 : 0;

@@ -68,6 +68,9 @@
 .ac-achievement-name { display: flex; align-items: flex-start; gap: 6px; margin: 7px 0 5px; color: #725124; font-size: 13px; }
 .ac-achievement-name svg { flex: none; width: 14px; height: 14px; }
 .ac-condition { flex: 1; min-height: 44px; margin: 0 0 12px; color: #5d4b33; font-size: 12px; line-height: 1.8; }
+.ac-dust-budget { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: -4px 0 10px; color: var(--ac-muted); font-size: 11px; }
+.ac-dust-budget img { flex: none; width: 22px; height: 22px; object-fit: contain; }
+.ac-dust-budget strong { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #654878; font: 17px Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ac-progress { margin-top: auto; }
 .ac-progress-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--ac-muted); font-size: 11px; }
 .ac-progress-copy strong { color: #3f5d62; font: 18px Georgia, serif; white-space: nowrap; }

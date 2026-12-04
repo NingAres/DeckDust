@@ -64,6 +64,58 @@ test('unavailable collection and incomplete catalogues are unknown, never false 
   assert.equal(achievementProgress(parrot, incomplete).unavailable, true);
 });
 
+test('27 legendary kinds with 15 owned require 12 ordinary crafts, regardless of reward finish', () => {
+  const entry = ACHIEVEMENTS.find(e => e.cardId === 'BE_264');
+  const pool = requiredCards(entry, index);
+  const changed = indexCards(cards.map(c => ({ ...c, counts: pool.slice(0, 15).some(p => p.dbfId === c.dbfId) ? [0, 0, 0, 1] : c.counts })));
+  const p = achievementProgress(entry, changed);
+  assert.equal(p.current, 15);
+  assert.deepEqual(p.dustBudget, { dust: 19200, excluded: 0 });
+});
+
+test('mixed rarity requirements budget one copy per missing kind across the four finishes', () => {
+  const pool = requiredCards(parrot, index);
+  const counts = [[2, 2, 1, 1, 99], [0, 0, 0, 1], [0, 0, 0, 0, 99]];
+  const changed = indexCards(cards.map(c => ({ ...c, counts: counts[pool.findIndex(p => p.id === c.id)] || c.counts })));
+  const p = achievementProgress(parrot, changed);
+  const costs = { COMMON: 40, RARE: 100, EPIC: 400, LEGENDARY: 1600 };
+  assert.equal(p.current, 2);
+  assert.equal(p.dustBudget.dust, pool.slice(2).reduce((sum, c) => sum + costs[c.rarity], 0));
+  assert.equal(p.dustBudget.excluded, 0);
+});
+
+test('milestones use only the cheapest sufficient missing kinds, without mutating the eligible pool', () => {
+  const pool = ['LEGENDARY', 'EPIC', 'COMMON', 'RARE', 'COMMON'].map((rarity, i) => ({
+    id: String(i), dbfId: i + 1, set: 'TEST', rarity, counts: i === 0 ? [1, 0, 0, 0] : [0, 0, 0, 0],
+  }));
+  const entry = { criterion: { set: 'TEST' }, target: 3 };
+  const p = achievementProgress(entry, indexCards([...pool, { ...pool[2], id: 'CORE_2', dbfId: 99, set: 'CORE', counts: [2, 0, 0, 0] }]));
+  assert.equal(p.current, 1);
+  assert.deepEqual(p.dustBudget, { dust: 80, excluded: 0 });
+  assert.deepEqual(p.missing.map(c => c.id), ['1', '2', '3', '4']);
+});
+
+test('completed budgets are zero; absent imports, incomplete data and gameplay requirements have no estimate', () => {
+  assert.equal(achievementProgress(parrot, index, {}, false).dustBudget, null);
+  assert.equal(achievementProgress(parrot, indexCards([])).dustBudget, null);
+  const complete = indexCards(cards.map(c => ({ ...c, counts: [0, 1, 0, 0] })));
+  assert.deepEqual(achievementProgress(parrot, complete).dustBudget, { dust: 0, excluded: 0 });
+  const challenge = ACHIEVEMENTS.find(e => !e.criterion);
+  assert.equal(achievementProgress(challenge, index).dustBudget, null);
+});
+
+test('free and Core kinds add no dust, while unknown rarities cannot invent a zero price', () => {
+  const pool = [
+    { id: 'free', dbfId: 1, set: 'TEST', rarity: 'FREE' },
+    { id: 'core', dbfId: 2, set: 'CORE', rarity: 'LEGENDARY' },
+    { id: 'rare', dbfId: 3, set: 'TEST', rarity: 'RARE' },
+    { id: 'unknown', dbfId: 4, set: 'TEST', rarity: 'UNKNOWN' },
+  ];
+  const entry = { criterion: { ids: pool.slice(0, 3).map(c => c.id) }, target: 3 };
+  assert.deepEqual(achievementProgress(entry, indexCards(pool)).dustBudget, { dust: 100, excluded: 2 });
+  assert.equal(achievementProgress({ ...entry, criterion: { ids: ['unknown'] }, target: 1 }, indexCards(pool)).dustBudget, null);
+});
+
 test('unknown gameplay progress stays unknown even when the reward is owned', () => {
   const entry = ACHIEVEMENTS.find(e => e.title === '海洋大学');
   const changed = indexCards(cards.map(c => ({ ...c, counts: c.id === entry.cardId ? [0, 2, 0, 0] : c.counts })));
