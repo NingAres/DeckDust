@@ -120,10 +120,10 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
     catch (error) { onNotice(error.message); }
     finally { setBusy(false); }
   }
-  async function confirmQueue(discard = false) {
+  async function confirmQueue(discard = false, expansionIds) {
     if (busy) return; setBusy(true);
     try {
-      await api.mutate(discard ? 'discard' : 'confirm', { ids: checked, expansionId: dialog.expansionId });
+      await api.mutate(discard ? 'discard' : 'confirm', { ids: checked, expansionIds });
       setChecked([]); setDialog(null); onNotice(discard ? '所选卡包已放弃。' : '卡包与单卡明细已一起保存。');
     } catch (error) { onNotice(error.message); } finally { setBusy(false); }
   }
@@ -186,7 +186,7 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
       <footer className="pack-paper-footer"><span>{api.loading ? "正在读取数据库…" : "本地数据库 · 自动保存"}</span><span>{api.migration.length ? "旧累计统计与原始单次明细分别保留" : "每包 5 张 · 按卡包类型独立累计"}</span></footer>
     </div>{isRecords ? <aside className="pack-sidebar"><section className="pack-monitor-panel"><div className="pack-section-heading"><h2>日志监控</h2><button className={`pack-switch ${monitor ? 'on' : ''}`} role="switch" aria-label="切换日志监控" aria-checked={monitor} disabled={busy} onClick={toggleMonitor}><span /></button></div>
       <div className="pack-monitor-status"><span className={`monitor-dot ${monitor ? 'on' : ''}`} /><strong>{api.monitor.message.replace(/Hearthstone_(\d{4})_(\d{2})_(\d{2})_(\d{2})_(\d{2})_(\d{2})[\\/]Net\.log/, '$2/$3 $4:$5:$6')}</strong></div><p>日志增量识别，确认后加入记录。<br />待确认卡包会保留到重启之后。</p>
-      <button className={`pack-queue-button ${pending.length ? 'has-pending' : ''}`} onClick={() => { setChecked(pending.map(event => event.id)); setDialog({ kind: 'queue', expansionId: expansions.find(item => item.name === set && (!type || item.defaultType === type))?.id || expansions[0]?.id || '' }); }}><PackArt set="" type="normal" className="pack-queue-art" /><span>待确认卡包</span><b>{pending.length}</b><Icon name="right" /></button>
+      <button className={`pack-queue-button ${pending.length ? 'has-pending' : ''}`} onClick={() => { setChecked(pending.map(event => event.id)); setDialog({ kind: 'queue' }); }}><PackArt set="" type="normal" className="pack-queue-art" /><span>待确认卡包</span><b>{pending.length}</b><Icon name="right" /></button>
     </section><PityPanel set={active?.set} type={active?.type} assetName={active?.artName} records={records} /><figure className="pack-sidebar-art" aria-hidden="true"><img src="/assets/ui-skin/pack-tavern-vignette.webp" alt="" loading="lazy" /></figure><section className="pack-sidebar-note"><h3>{isRecords ? '留住每一次惊喜' : isAnalysis ? '读懂这些数字' : '你的开包档案'}</h3><p>{isRecords ? '自动识别与手动录入汇入同一本记录。点击历史记录，可查看数量、来源和卡牌详情。' : '传说、史诗均合并各品质统计。筛选范围会同时作用于指标、图表和表格。'}</p></section></aside> : null}</div>
     {dialog?.kind === 'filter-expansion' ? <Modal title="选择扩展包" className="pack-dialog pack-expansion-filter-dialog" onClose={() => setDialog(null)}>
       <PackExpansionOptions
@@ -204,7 +204,7 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
       <div className="pack-detail-counts">{QUALITY_FIELDS.map(([key, label], index) => <div key={key} className={`pack-quality-detail quality-${key}`} style={{ gridColumn: key === 'signature' ? 5 : index % 4 + 1, gridRow: key === 'signature' ? '1 / span 2' : index < 4 ? 1 : 2 }}><span><QualitySymbol quality={key} />{label}</span><b>{dialog.record.qualities[key] || 0}</b></div>)}</div><RecordCardDetails key={dialog.record.id} record={dialog.record} catalog={cards} />{dialog.record.note ? <p>备注：{dialog.record.note}</p> : null}
       <div className="dialog-actions pack-detail-actions"><button className="pack-link danger" onClick={() => setDialog({ kind: 'delete', record: dialog.record, returnToCycle: dialog.returnToCycle })}>删除记录</button><button className="simple-button" onClick={() => setDialog({ kind: 'edit', record: dialog.record, returnToCycle: dialog.returnToCycle })}>编辑记录</button><button className="gold-button" onClick={() => setDialog(dialog.returnToCycle ? { kind: 'cycle', cycle: dialog.returnToCycle } : null)}>完成</button></div></Modal> : null}
     {dialog?.kind === 'delete' ? <Modal title="删除开包记录？" onClose={() => setDialog({ kind: 'details', record: dialog.record, returnToCycle: dialog.returnToCycle })}><p>将删除本机数据库中的 {dialog.record.set} 的 {dialog.record.count} 包记录，相关统计会一并更新。</p><div className="dialog-actions"><button className="simple-button" onClick={() => setDialog({ kind: 'details', record: dialog.record, returnToCycle: dialog.returnToCycle })}>取消</button><button className="gold-button" disabled={busy} onClick={removeRecord}>确认删除</button></div></Modal> : null}
-    {dialog?.kind === 'queue' ? <PendingPacks pending={pending} expansions={expansions} checked={checked} setChecked={setChecked} expansionId={dialog.expansionId} setExpansionId={expansionId => setDialog(previous => ({ ...previous, expansionId }))} busy={busy} onConfirm={() => confirmQueue()} onDiscard={() => confirmQueue(true)} onClose={() => setDialog(null)} /> : null}
+    {dialog?.kind === 'queue' ? <PendingPacks pending={pending} expansions={expansions} checked={checked} setChecked={setChecked} busy={busy} onConfirm={expansionIds => confirmQueue(false, expansionIds)} onDiscard={() => confirmQueue(true)} onClose={() => setDialog(null)} /> : null}
     {seriesMenu && <RecordContextMenu title={seriesMenu.series.set} subtitle={PACK_TYPES[seriesMenu.series.type]} x={seriesMenu.x} y={seriesMenu.y} actions={seriesActions(seriesMenu.series)} onClose={() => setSeriesMenu(null)} />}
   </section>;
 }

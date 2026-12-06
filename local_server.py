@@ -279,7 +279,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             elif route == '/api/packs/monitor':
                 result = self.monitor.start() if body.get('enabled') is True else self.monitor.stop()
             elif route == '/api/packs/confirm':
-                result = self.packs.confirm(body.get('ids'), body.get('expansionId'))
+                result = self.packs.confirm(body.get('ids'), body.get('expansionId'), expansion_ids=body.get('expansionIds'))
             elif route == '/api/packs/discard':
                 result = self.packs.confirm(body.get('ids'), None, discard=True)
             elif route == '/api/packs/import':

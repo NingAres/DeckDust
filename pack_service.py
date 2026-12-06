@@ -213,7 +213,7 @@ class PackStore:
     def card_entry(self, raw):
         identifier = str(raw.get('card_id', raw.get('dbfId', '')))
         known = self.by_id.get(identifier) or self.by_dbf.get(identifier)
-        card = {key: value for key, value in (known or {'id': identifier, 'name': raw.get('name') or f'未知卡牌 {identifier}', 'rarity': raw.get('rarity', 'UNKNOWN')}).items() if key in ('id', 'dbfId', 'name', 'rarity', 'set', 'cost')}
+        card = {key: value for key, value in (known or {'id': identifier, 'name': raw.get('name') or f'未知卡牌 {identifier}', 'rarity': raw.get('rarity', 'UNKNOWN')}).items() if key in ('id', 'dbfId', 'name', 'rarity', 'set', 'cost', 'cardClass', 'classes')}
         premium = number(raw.get('premium', 0))
         rarity = str(card.get('rarity') or raw.get('rarity', '')).upper()
         base = {'COMMON': 'common', 'RARE': 'rare', 'EPIC': 'epic', 'LEGENDARY': 'legendary'}.get(rarity)
@@ -313,15 +313,16 @@ class PackStore:
                 db.execute('UPDATE expansions SET updated_at=? WHERE id=?', (now(), row['expansion_id']))
         return self.read()
 
-    def confirm(self, ids, expansion_id, discard=False):
+    def confirm(self, ids, expansion_id=None, discard=False, expansion_ids=None):
+        """Confirm/discard selected pending IDs atomically; optional per-event pack IDs override the shared ID."""
         if not isinstance(ids, list) or not ids or len(ids) != len(set(ids)):
             raise ValueError('请选择待处理卡包。')
+        if not discard and expansion_ids is not None and (not isinstance(expansion_ids, dict) or set(expansion_ids) != set(ids)
+                                                         or any(not isinstance(value, str) or not value for value in expansion_ids.values())):
+            raise ValueError('请为每个所选卡包选择所属的扩展包与类型。')
         with self.lock:
             self.backup()
             with self.connect() as db:
-                expansion = db.execute('SELECT * FROM expansions WHERE id=?', (expansion_id,)).fetchone()
-                if not discard and not expansion:
-                    raise ValueError('请选择卡包所属的扩展包与类型。')
                 selected_events = []
                 for identifier in ids:
                     event = db.execute('SELECT * FROM events WHERE id=?', (identifier,)).fetchone()
@@ -331,14 +332,20 @@ class PackStore:
                 if discard:
                     db.executemany("UPDATE events SET status='discarded' WHERE id=?", [(event['id'],) for event, _, _ in selected_events])
                 else:
-                    for event, cards, _ in selected_events:
+                    by_expansion = {}
+                    for event, cards, raw in selected_events:
                         if len(cards) != 5:
                             raise ValueError('待确认卡包必须为五张卡。')
-                    cards = [card for _, pack_cards, _ in selected_events for card in pack_cards]
-                    values = self.event_counts(cards)
-                    if expansion['type'] != 'normal' and any(values[k] for k in ('common', 'rare', 'epic', 'legendary')):
-                        raise ValueError('所选卡包包含普通品质卡，不能记为金色卡包。')
-                    self._save_event_groups(db, self._event_groups(selected_events), expansion_id)
+                        target_id = expansion_ids[event['id']] if expansion_ids is not None else expansion_id
+                        expansion = db.execute('SELECT * FROM expansions WHERE id=?', (target_id,)).fetchone()
+                        if not expansion:
+                            raise ValueError('请选择卡包所属的扩展包与类型。')
+                        values = self.event_counts(cards)
+                        if expansion['type'] != 'normal' and any(values[k] for k in ('common', 'rare', 'epic', 'legendary')):
+                            raise ValueError('所选卡包包含普通品质卡，不能记为金色卡包。')
+                        by_expansion.setdefault(target_id, []).append((event, cards, raw))
+                    for target_id, events in by_expansion.items():
+                        self._save_event_groups(db, self._event_groups(events), target_id)
         return self.read()
 
     def _view_record(self, row, expansions):

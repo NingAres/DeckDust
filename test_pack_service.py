@@ -82,6 +82,57 @@ class PackTests(unittest.TestCase):
                 self.assertEqual([r['count'] for r in reversed(records)], expected)
                 self.assertEqual(sum(len(r['cardDetails']) for r in records), 25)
 
+    def test_mixed_pack_assignments_are_atomic_and_preserve_each_pack(self):
+        self.store.save_expansion({'name': '其他包', 'defaultType': 'normal'})
+        other = next(exp['id'] for exp in self.store.read()['expansions'] if exp['name'] == '其他包')
+        cards = [{'card_id': 1, 'premium': 0}] * 4 + [{'card_id': 3, 'premium': 0}]
+        self.event('mixed-1', cards)
+        self.event('mixed-2', cards)
+        for assignments in ({'mixed-1': self.exp}, {'mixed-1': self.exp, 'mixed-2': 'missing'},
+                            {'mixed-1': self.exp, 'mixed-2': other, 'extra': other}):
+            with self.assertRaises(ValueError):
+                self.store.confirm(['mixed-1', 'mixed-2'], expansion_ids=assignments)
+            self.assertEqual(len(self.store.read()['pending']), 2)
+            self.assertEqual(self.store.read()['records'], [])
+        data = self.store.confirm(['mixed-2', 'mixed-1'], expansion_ids={'mixed-1': self.exp, 'mixed-2': other})
+        self.assertEqual(data['pending'], [])
+        self.assertEqual({pack['id']: row['expansionId'] for row in data['records'] for pack in row['cardPacks']},
+                         {'mixed-1': self.exp, 'mixed-2': other})
+        with self.assertRaises(ValueError):
+            self.store.confirm(['mixed-1', 'mixed-2'], expansion_ids={'mixed-1': self.exp, 'mixed-2': other})
+        self.assertEqual(len(self.store.read()['records']), 2)
+
+    def test_invalid_quality_in_mixed_batch_rolls_back_all_events(self):
+        self.store.save_expansion({'name': '金色测试包', 'defaultType': 'gold'})
+        gold = next(exp['id'] for exp in self.store.read()['expansions'] if exp['defaultType'] == 'gold')
+        for identifier in ('quality-1', 'quality-2'):
+            self.event(identifier, [{'card_id': 1, 'premium': 0}] * 5)
+        with self.assertRaises(ValueError):
+            self.store.confirm(['quality-1', 'quality-2'], expansion_ids={'quality-1': self.exp, 'quality-2': gold})
+        self.assertEqual(len(self.store.read()['pending']), 2)
+        self.assertEqual(self.store.read()['records'], [])
+
+    def test_pending_cards_include_class_metadata_for_inference(self):
+        self.store.by_dbf['1'] = {**self.store.by_dbf['1'], 'cardClass': 'NEUTRAL', 'classes': ['MAGE', 'ROGUE']}
+        self.event('classes', [{'card_id': 1, 'premium': 0}] * 5)
+        entry = self.store.read()['pending'][0]['cards'][0]['card']
+        self.assertEqual(entry['cardClass'], 'NEUTRAL')
+        self.assertEqual(entry['classes'], ['MAGE', 'ROGUE'])
+
+    def test_mixed_assignments_keep_legendary_boundaries_within_each_pack_identity(self):
+        self.store.save_expansion({'name': '其他包', 'defaultType': 'normal'})
+        other = next(exp['id'] for exp in self.store.read()['expansions'] if exp['name'] == '其他包')
+        for index in range(1, 6):
+            self.event(f'group-{index}', [{'card_id': 1, 'premium': 0}] * 4 + [
+                {'card_id': 3 if index == 3 else 2, 'premium': 0}])
+        assignments = {f'group-{index}': other if index == 2 else self.exp for index in range(1, 6)}
+        data = self.store.confirm(list(reversed(assignments)), expansion_ids=assignments)
+        records = [row for row in reversed(data['records']) if row['expansionId'] == self.exp]
+        self.assertEqual([row['count'] for row in records], [2, 2])
+        self.assertEqual([[pack['id'] for pack in row['cardPacks']] for row in records],
+                         [['group-1', 'group-3'], ['group-4', 'group-5']])
+        self.assertEqual(sum(row['count'] for row in data['records'] if row['expansionId'] == other), 1)
+
     def test_existing_complete_batch_is_split_once_with_backup_and_event_links(self):
         cards = []
         for index in range(1, 6):
