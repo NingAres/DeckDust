@@ -7,6 +7,14 @@ const event = cards => ({ cards: cards.map(card => ({ card, quality: 'normal' })
 const card = (set, cardClass = 'NEUTRAL', classes) => ({ set, cardClass, ...(classes ? { classes } : {}) });
 const mixed = cardClass => event(['THE_LOST_CITY', 'TIME_TRAVEL', 'EMERALD_DREAM', 'CATACLYSM', 'BE'].map(set => card(set, cardClass)));
 
+test('five golden cards select the golden pack even when an ordinary pack exists', () => {
+  const pack = event(Array(5).fill(card('THE_LOST_CITY')));
+  pack.cards.forEach(entry => { entry.quality = 'golden'; });
+  const gold = { id: 'gold', name: '安戈洛龟途', defaultType: 'gold' };
+  assert.equal(inferPackExpansion(pack, [...expansions, gold]), 'gold');
+  assert.equal(inferPackExpansion(pack, [gold, ...expansions]), 'gold');
+});
+
 test('same expansion wins over class, including mini-set cards and pack aliases', () => {
   const cards = Array.from({ length: 5 }, () => ({ ...card('THE_LOST_CITY', 'MAGE'), isMiniSet: true }));
   assert.equal(inferPackExpansion(event(cards), expansions), '安戈洛龟途');
@@ -45,14 +53,38 @@ test('missing matching pack, incomplete cards and unknown metadata never choose 
   assert.equal(inferPackExpansion(event(Array(5).fill(card('UNKNOWN'))), expansions), '');
 });
 
-test('type selection prefers ordinary, permits a golden fallback, and never infers signature golden', () => {
+test('golden type is chosen before expansion, class and Standard/Wild matching', () => {
+  const options = expansions.flatMap(expansion => [expansion, { ...expansion, id: `${expansion.id}-gold`, defaultType: 'gold' }]);
+  const standard = mixed();
+  const wild = mixed();
+  wild.cards[0].card.set = 'SPACE';
+  for (const [pack, expected] of [[mixed('MAGE'), '法师职业'], [standard, '标准'], [wild, '狂野']]) {
+    pack.cards.forEach(entry => { entry.quality = 'golden'; });
+    assert.equal(inferPackExpansion(pack, options), `${expected}-gold`);
+    pack.cards[0].quality = 'normal';
+    assert.equal(inferPackExpansion(pack, options), expected);
+  }
+});
+
+test('golden and ordinary types never fall back to each other when the required option is missing', () => {
+  const pack = event(Array(5).fill(card('THE_LOST_CITY')));
+  const gold = { id: 'gold', name: '安戈洛龟途', defaultType: 'gold' };
+  pack.cards.forEach(entry => { entry.quality = 'golden'; });
+  assert.equal(inferPackExpansion(pack, expansions), '');
+  assert.equal(inferPackExpansion(pack, [...expansions, { ...gold, name: '标准' }]), '');
+  pack.cards[0].quality = 'normal';
+  assert.equal(inferPackExpansion(pack, [gold]), '');
+  assert.equal(inferPackExpansion(pack, [gold, ...expansions]), '安戈洛龟途');
+});
+
+test('signature cards in an all-premium pack retain the golden type; signature golden stays manual', () => {
   const pack = event(Array(5).fill(card('THE_LOST_CITY')));
   const gold = { id: 'gold', name: '安戈洛龟途', defaultType: 'gold' };
   const signature = { ...gold, id: 'signature', defaultType: 'variant_gold' };
   assert.equal(inferPackExpansion(pack, [gold, signature]), '');
   pack.cards.forEach(entry => { entry.quality = 'golden'; });
   pack.cards[0].quality = 'signature';
-  assert.equal(inferPackExpansion(pack, [gold, ...expansions]), '安戈洛龟途');
+  assert.equal(inferPackExpansion(pack, [gold, ...expansions]), 'gold');
   assert.equal(inferPackExpansion(pack, [gold, signature]), 'gold');
   assert.equal(inferPackExpansion(pack, [signature]), '');
 });

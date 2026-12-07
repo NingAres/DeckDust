@@ -7,13 +7,15 @@ const classNames = new Map(CLASSES.filter(([key]) => key !== 'NEUTRAL').map(([ke
 const packName = name => name.trim().replace(/(?:卡牌包|卡包|包)$/, '');
 
 /** Infer one five-card event's existing pack ID, or '' when metadata/selection is unavailable.
- * Expansion wins over a unique common class, then the current Standard/Wild pool.
- * Ordinary packs are preferred; all-premium cards may use an available golden pack.
+ * All five golden/signature cards select the golden type; any ordinary card selects normal.
+ * Within that type, expansion wins over a unique common class, then Standard/Wild.
  * Card contents cannot establish a signature-golden pack, so that type stays manual.
  */
 export function inferPackExpansion(event, expansions) {
   const entries = event.cards || [];
   if (entries.length !== 5 || entries.some(entry => !knownSets.has(entry.card?.set))) return '';
+  const type = entries.every(entry => ['golden', 'signature'].includes(entry.quality)) ? 'gold' : 'normal';
+  const candidates = expansions.filter(expansion => expansion.defaultType === type);
   const cards = entries.map(entry => entry.card);
   let matches;
   const set = cards[0].set;
@@ -31,8 +33,5 @@ export function inferPackExpansion(event, expansions) {
       matches = expansion => packName(expansion.name) === name;
     }
   }
-  const candidates = expansions.filter(matches);
-  return candidates.find(expansion => expansion.defaultType === 'normal')?.id
-    || (entries.every(entry => ['golden', 'signature'].includes(entry.quality))
-      ? candidates.find(expansion => expansion.defaultType === 'gold')?.id : '') || '';
+  return candidates.find(matches)?.id || '';
 }
