@@ -4,6 +4,8 @@ import Icon from './components/Icon.jsx';
 import UnavailableState from './components/UnavailableState.jsx';
 import useViewTransition from './useViewTransition.js';
 import CollectionGrid from './collection/CollectionGrid.jsx';
+import RefundPanel from './collection/RefundPanel.jsx';
+import { refundKey } from './collection/refund.js';
 import Filters, { ClassSelector } from './collection/Filters.jsx';
 import CardDetails from './collection/CardDetails.jsx';
 import SyncDialog from './collection/SyncDialog.jsx';
@@ -49,6 +51,14 @@ export default function App() {
   const [deckArtMode, setDeckArtMode] = useState(readDeckArtMode);
   const [syncBusy, setSyncBusy] = useState(false);
   const [buildingActive, setBuildingActive] = useState(false);
+  const [refundSelections, setRefundSelections] = useState([]);
+  const [refundOpen, setRefundOpen] = useState(false);
+  /** Add one finish once; preview quantities always come from the current collection. */
+  const addRefund = useCallback(card => {
+    setRefundSelections(previous => previous.some(entry => refundKey(entry) === refundKey(card)) ? previous
+      : [...previous, { dbfId: card.dbfId, displayQuality: card.displayQuality || 'normal' }]);
+    setRefundOpen(true);
+  }, []);
   const filtersBeforeBuild = useRef(null);
   const mainSyncFile = useRef(null);
   const syncInFlight = useRef(false);
@@ -253,6 +263,7 @@ export default function App() {
         <span>已拥有 <b>{stats.ownedTypes.toLocaleString()}</b> / {stats.types.toLocaleString()} 种 <em>构筑 {stats.percent}%</em></span>
         <span className="progress-track"><span style={{ width: `${stats.percent}%` }} /></span>
       </button></>}
+      {view === 'collection' && !building && refundSelections.length > 0 && <button type="button" className="simple-button refund-reopen" aria-expanded={refundOpen} onClick={() => setRefundOpen(value => !value)}>预分解 · {refundSelections.length}</button>}
       {collectionTool ? <div className="sync-control"><div className="sync-time-copy"><span>最近同步</span><time className="last-sync-time" dateTime={snapshot.meta.importedAt || undefined} title={snapshot.meta.importedAt ? `最近同步：${new Date(snapshot.meta.importedAt).toLocaleString('zh-CN')}` : '尚未同步'}>
           <span className="sync-time-full">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '尚未同步'}</span>
           <span className="sync-time-short">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '未同步'}</span>
@@ -266,7 +277,7 @@ export default function App() {
     {view === 'collection-stats' && <CollectionStats cards={cards} loading={loading} error={error} onRetry={() => setReload(value => value + 1)} onShowMissing={showMissingCollection} />}
     {view === 'decks' && <Decks cards={cards} cardReferences={deckController.cardReferences} loading={loading} collectionError={error} onRetryCollection={() => setReload(value => value + 1)} controller={deckController} onNotice={setNotice} />}
     {view === 'compare' && <CompareTools decks={deckController.decks} cards={cards} cardReferences={deckController.cardReferences} loading={loading || !deckController.ready} artMode={deckArtMode} />}
-    {view === "collection" && <div id="content-grid" className={`content-grid ${building ? 'deck-mode collection-building' : 'no-deck'}`}><section id="collection-view" className="view active" aria-label="我的收藏">
+    {view === "collection" && <div id="content-grid" className={`content-grid ${building ? 'deck-mode collection-building' : refundOpen ? 'refund-mode' : 'no-deck'}`}><section id="collection-view" className="view active" aria-label="我的收藏">
       <div className="paper"><ClassSelector value={filters.class} onChange={updateFilters} allowedClasses={building ? [deckController.heroClass, 'NEUTRAL'] : undefined} />
         {building && <div className="deck-collection-toolbar"><span>{deckOnly ? '套牌用牌 · 未拥有优先 · 默认排序' : '全部收藏 · 点击卡牌加入套牌'}</span>
           <button className="simple-button" onClick={() => { deckController.setDeckOnly(!deckOnly); updateFilters({ ...DEFAULT_FILTERS }); }}>{deckOnly ? '浏览全部收藏' : '只看套牌用牌'}</button></div>}
@@ -275,10 +286,13 @@ export default function App() {
             cards: visible.map(card => [card.dbfId, card.displayQuality || '', ...(card.counts || []), card.deckCount || 0, card.deckMissing || 0]),
             draft: building ? deckController.draft.entries.map(({ id, count, variants }) => [id, count, variants]) : null })} onPage={setPage} onSelect={building && !deckOnly ? deckController.addCard : selectCard}
             deckEntries={building ? deckController.draft.entries : undefined} onDetails={building ? selectCard : undefined} addMode={building && !deckOnly} dragMode={building} onNotice={setNotice}
+            refundSelections={refundSelections} onRefund={addRefund}
             onReset={() => updateFilters({ ...DEFAULT_FILTERS })} loading={loading} />}
       </div>
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
-    </section>{building && <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} />}</div>}
+    </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}
+      onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))} onClear={() => setRefundSelections([])}
+      onClose={() => setRefundOpen(false)} onCard={selectCard} artMode={deckArtMode} /> : null}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
     <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>

@@ -26,6 +26,12 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 - Show translucent outline ownership stamps at each row's upper right: green Owned and gray Unowned, with unknown ownership shown separately. Keep quality after the card title, omit repeated expansion text inside rows, and optically align full card frames with the information using transparent-padding trimming only.
 - Category, expansion and ownership changes reuse the app's interruptible fade/slide transition on the results, including empty states and clearing filters. Controls stay stationary; rapid consecutive changes resolve to the latest combined selection.
 
+## Full-refund preview
+
+- In ordinary collection browsing, card context menus offer details and adding the displayed finish to a full-refund preview. Building-mode right-click behavior remains details-only.
+- The right sidebar lists unique DBF ID/finish selections and uses current owned quantities, independently of collection filters and pagination. Mark selected versions as pending preview; support removal, clearing, closing and reopening. The list is session-only and never writes collection data or performs disenchanting.
+- Show two simultaneous dust estimates: keep the playable quantity separately for every finish (one legendary, two other cards), or disenchant every owned copy of the selected finishes. Use full ordinary/golden crafting prices, with signature valued like golden; exclude Core/free and diamond. Explain refund-window eligibility and unverified special-card disenchantability in collapsed help; the catalogue has no reliable per-card disenchantability flag.
+
 ## Decks
 
 - Summarize entries by DBF ID and preserve per-quality counts in JSON exports. Deck codes do not encode quality.
