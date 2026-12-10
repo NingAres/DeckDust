@@ -6,34 +6,38 @@ import Icon from '../components/Icon.jsx';
 import usePageTurn from './usePageTurn.js';
 import { deckEntryVariants } from '../decks/model.js';
 import RecordContextMenu from '../packs/RecordContextMenu.jsx';
-import { fullRefundValue, refundKey } from './refund.js';
+import { fullRefundValue, refundKey, refundSelectionError, REFUND_DRAG_TYPE } from './refund.js';
 
-const CollectionCard = memo(function CollectionCard({ card, quality, onSelect, deckCount, deckTotal, onDetails, onMenu, pending, addMode, dragMode, onNotice }) {
+const CollectionCard = memo(function CollectionCard({ card, quality, onSelect, deckCount, deckTotal, onDetails, onMenu, pending, addMode, dragMode, refundDragMode, onNotice }) {
   const [aspectRatio, setAspectRatio] = useState(256 / 333);
   const visualQuality = card.displayQuality || quality || bestQuality(card);
   const count = ownedCount(card, visualQuality);
   const qualityUsedUp = dragMode && count > 0 && deckCount >= count && deckTotal >= requiredCopies(card);
   const label = QUALITIES.find(([key]) => key === visualQuality)?.[1];
-  return <button type="button" draggable={dragMode} className={`card quality-${visualQuality} ${dragMode ? 'deck-draggable' : ''} ${qualityUsedUp ? 'quality-used-up' : ''} ${count && !card.deckMissing ? '' : 'unowned'}`}
+  return <button type="button" draggable={dragMode || refundDragMode} className={`card quality-${visualQuality} ${dragMode ? 'deck-draggable' : ''} ${qualityUsedUp ? 'quality-used-up' : ''} ${count && !card.deckMissing ? '' : 'unowned'}`}
     data-card-id={card.dbfId}
     aria-disabled={qualityUsedUp || undefined}
-    title={`${card.name} · ${label} · ${count ? `已拥有 ${count} 张` : '未拥有'}${qualityUsedUp ? ' · 此品质数量已用完' : addMode ? ' · 点击或拖拽加入套牌' : ''}${onDetails ? ' · 右键查看详情' : ' · 右键打开卡牌操作'}${pending ? ' · 预分解' : ''}`}
+    title={`${card.name} · ${label} · ${count ? `已拥有 ${count} 张` : '未拥有'}${qualityUsedUp ? ' · 此品质数量已用完' : addMode ? ' · 点击或拖拽加入套牌' : refundDragMode ? ' · 可拖入右侧全额预分解' : ''}${onDetails ? ' · 右键查看详情' : ' · 右键打开卡牌操作'}${pending ? ' · 预分解' : ''}`}
     aria-label={`${card.name}，${label}，${count ? `已拥有 ${count} 张` : '未拥有'}，${qualityUsedUp ? '此品质数量已用完' : addMode ? `添加到套牌，已加入 ${deckCount} 张` : '查看详情'}`}
     aria-haspopup={!onDetails ? 'menu' : undefined}
     onContextMenu={event => { event.preventDefault(); if (onDetails) onDetails(card); else onMenu(event, { ...card, displayQuality: visualQuality }); }}
-    onDragStart={dragMode ? event => {
+    onDragStart={dragMode || refundDragMode ? event => {
       if (qualityUsedUp) {
         event.preventDefault();
         onNotice?.(`${card.name}的${label}卡牌数量已用完。`);
         return;
       }
+      if (refundDragMode) {
+        const message = refundSelectionError({ ...card, displayQuality: visualQuality });
+        if (message) { event.preventDefault(); onNotice?.(message); return; }
+      }
       const payload = JSON.stringify({ dbfId: card.dbfId, quality: visualQuality });
-      event.dataTransfer.setData('application/x-deck-dust-card', payload);
+      event.dataTransfer.setData(refundDragMode ? REFUND_DRAG_TYPE : 'application/x-deck-dust-card', payload);
       event.dataTransfer.setData('text/plain', payload);
       event.dataTransfer.effectAllowed = 'copy';
       event.currentTarget.classList.add('dragging-card');
     } : undefined}
-    onDragEnd={dragMode ? event => event.currentTarget.classList.remove('dragging-card') : undefined}
+    onDragEnd={dragMode || refundDragMode ? event => event.currentTarget.classList.remove('dragging-card') : undefined}
     onClick={() => onSelect(card)}>
     <div className="collection-card-face" style={{ '--face-ratio': aspectRatio }}><CardArt card={card} quality={visualQuality} trim onAspectRatio={setAspectRatio} />
     <span className="owned">{card.deckMissing ? `缺 ${card.deckMissing} 张` : count ? `×${count}` : '未拥有'}</span>
@@ -42,7 +46,7 @@ const CollectionCard = memo(function CollectionCard({ card, quality, onSelect, d
   </button>;
 });
 
-export default function CollectionGrid({ cards, nextPageCards = [], quality, page, total, filterKey, onPage, onSelect, onReset, loading, deckEntries, onDetails, addMode, dragMode, onNotice, refundSelections = [], onRefund }) {
+export default function CollectionGrid({ cards, nextPageCards = [], quality, page, total, filterKey, onPage, onSelect, onReset, loading, deckEntries, onDetails, addMode, dragMode, refundDragMode, onNotice, refundSelections = [], onRefund }) {
   const [menu, setMenu] = useState(null);
   useEffect(() => setMenu(null), [page, filterKey, loading]);
   const showMenu = (event, card) => {
@@ -59,7 +63,7 @@ export default function CollectionGrid({ cards, nextPageCards = [], quality, pag
     <div className="collection-page" ref={turn.stage} role="region" aria-label="收藏卡牌页面，支持滚轮翻页" aria-busy={turn.busy || loading}>
     {loading ? <div className="cards skeleton-grid" aria-label="正在载入收藏" aria-busy="true">{Array.from({ length: 10 }, (_, index) => <div className="skeleton-card" key={index} />)}</div> :
       cards.length ? <div className="cards" id="collection-cards" ref={turn.grid} onLoadCapture={turn.remember} aria-label="收藏卡牌">
-        {cards.map(card => <CollectionCard key={`${card.dbfId}-${card.displayQuality || quality}`} card={card} quality={quality} onSelect={onSelect} addMode={addMode} dragMode={dragMode} onNotice={onNotice}
+        {cards.map(card => <CollectionCard key={`${card.dbfId}-${card.displayQuality || quality}`} card={card} quality={quality} onSelect={onSelect} addMode={addMode} dragMode={dragMode} refundDragMode={refundDragMode} onNotice={onNotice}
           onMenu={showMenu} pending={!onDetails && pending.has(refundKey(card))}
           deckTotal={deckEntries?.find(entry => entry.id === card.dbfId)?.count || 0}
           deckCount={deckEntries ? deckEntryVariants(deckEntries.find(e => e.id === card.dbfId) || {id:card.dbfId,count:0,variants:{}}, card).find(row => row.quality === (card.displayQuality || quality || bestQuality(card)))?.count || 0 : 0} onDetails={onDetails} />)}

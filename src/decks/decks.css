@@ -173,20 +173,8 @@
 .new-deck-class .class-emblem.extracted-emblem img.class-symbol { filter: brightness(0) invert(85%) sepia(40%) saturate(650%); }
 #collection-view .class-icon-button:disabled { opacity: .28; cursor: default; }
 #collection-view .deck-card-count { position: absolute; top: 14%; left: 50%; transform: translateX(-50%); padding: 4px 9px; white-space: nowrap; border: 1px solid #e1bd79; border-radius: 20px; color: #fff0cd; background: #392716eb; font-size: 11px; pointer-events: none; }
-.collection-building #collection-view > .filters-bottom {
-  grid-template-columns: minmax(110px, 1fr) auto; grid-template-rows: 40px auto; gap: 4px; height: auto; min-height: 0; padding: 5px 7px;
-}
-.collection-building #collection-view > .filters-bottom .expansion-control { grid-column: 1; grid-row: 1; max-width: none; height: 40px; }
-.collection-building #collection-view > .filters-bottom .mana-row { grid-column: 2; grid-row: 1; gap: 0; }
-.collection-building #collection-view > .filters-bottom .mana, .collection-building #collection-view > .filters-bottom .mana img { width: 28px; height: 34px; }
-.collection-building #collection-view > .filters-bottom .mana-plus { top: 8px; font-size: 15px; }
-.collection-building #collection-view > .filters-bottom .collection-tools { grid-column: 1/-1; grid-row: 2; grid-template-columns: minmax(100px, 1fr) auto; gap: 8px; }
-.collection-building #collection-view > .filters-bottom .search-box { max-width: none; }
-.collection-building #collection-view > .filters-bottom .collection-count { display: none; }
 @media (max-width: 1050px) {
   .content-grid.deck-mode.collection-building { grid-template-columns: minmax(0, 1fr) 270px; }
-  .collection-building #collection-view > .filters-bottom .collection-tools { grid-template-columns: 1fr; grid-template-rows: 34px 31px; gap: 4px; }
-  .collection-building #collection-view > .filters-bottom .filter-actions { justify-content: space-between; }
 }
 @media (max-width: 760px) {
   .decks-library { padding: 12px; }
@@ -198,13 +186,6 @@
   .decks-library .saved-tag { min-height: 21px; padding-inline: 5px; font-size: 10px; }
   .new-deck-classes { grid-template-columns: repeat(2, 1fr); }
   .content-grid.deck-mode.collection-building { grid-template-columns: minmax(0, 1fr) 220px; }
-  .collection-building #collection-view > .filters-bottom { grid-template-columns: 1fr; grid-template-rows: 32px 35px auto; }
-  .collection-building #collection-view > .filters-bottom .expansion-control { grid-column: 1; grid-row: 1; }
-  .collection-building #collection-view > .filters-bottom .mana-row { grid-column: 1; grid-row: 2; }
-  .collection-building #collection-view > .filters-bottom .collection-tools { grid-column: 1; grid-row: 3; }
-  .collection-building #collection-view > .filters-bottom .rarity-select { min-width: 70px; }
-  .collection-building #collection-view > .filters-bottom .owned-toggle { font-size: 9px; }
-  .collection-building #collection-view > .filters-bottom .more-filter { padding: 3px; font-size: 9px; }
   #collection-view .deck-card-count { font-size: 9px; padding: 2px 4px; }
   .deck-editor .deck-hero { gap: 5px; }
   .deck-editor .deck-title-edit-trigger b, .deck-editor .deck-title-edit-input { font-size: 15px; }

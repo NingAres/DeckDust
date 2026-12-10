@@ -1,15 +1,29 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import PackSymbol from '../packs/PackSymbol.jsx';
 import DeckStripArt from '../decks/DeckStripArt.jsx';
 import { QUALITIES } from './model.js';
-import { refundPreview } from './refund.js';
+import { refundPreview, refundDropCard, REFUND_DRAG_TYPE } from './refund.js';
 import './refund.css';
 
 /** Preview full-refund totals without writing collection or deck data. */
-export default function RefundPanel({ selections, cards, onRemove, onClear, onClose, onCard }) {
+export default function RefundPanel({ selections, cards, onRemove, onClear, onClose, onCard, onAdd, onNotice }) {
+  const [dropActive, setDropActive] = useState(false);
   const preview = useMemo(() => refundPreview(selections, cards), [selections, cards]);
-  return <aside className="deck refund-panel" aria-label="全额预分解">
+  return <aside className={`deck refund-panel ${dropActive ? 'drop-ready' : ''}`} aria-label="全额预分解"
+    onDragOver={event => {
+      if (!Array.from(event.dataTransfer.types).includes(REFUND_DRAG_TYPE)) return;
+      event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDropActive(true);
+    }}
+    onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDropActive(false); }}
+    onDrop={event => {
+      setDropActive(false);
+      if (!Array.from(event.dataTransfer.types).includes(REFUND_DRAG_TYPE)) return;
+      event.preventDefault();
+      const card = refundDropCard(event.dataTransfer.getData(REFUND_DRAG_TYPE), cards);
+      if (card) onAdd(card); else onNotice('无法识别拖入的收藏卡牌。');
+    }}>
+    {dropActive && <div className="refund-drop-hint" role="status">松开鼠标，加入全额预分解</div>}
     <header className="refund-heading"><div><small>粉尘预估</small><h2>全额预分解</h2></div>
       <button type="button" className="simple-button" aria-label="关闭预分解侧栏" onClick={onClose}><Icon name="close" /></button></header>
     <div className="refund-summary" aria-live="polite">
@@ -27,7 +41,7 @@ export default function RefundPanel({ selections, cards, onRemove, onClear, onCl
         <button type="button" className="refund-remove" aria-label={`移除${row.card.name}（${label}）`} onClick={() => onRemove(row.key)}><Icon name="close" /></button>
         <div className="refund-row-totals"><span>{row.extra} 张 / {row.count} 张</span><strong>{row.keepDust.toLocaleString()} / {row.allDust.toLocaleString()} <PackSymbol rarity="dust" /></strong></div>
       </div>;
-    }) : <p className="deck-empty">右键收藏卡牌，加入全额预分解。</p>}</div>
+    }) : <p className="deck-empty">从左侧拖入卡牌，或右键加入全额预分解。</p>}</div>
     <details className="refund-help"><summary>计算说明</summary><p>仅作全额返尘预估，不会实际分解。请自行确认游戏内该卡牌、品质及返尘期限；不会自动判断削弱名单。</p><p>每种品质分别保留传说 1 张、其他 2 张。普通按普通合成价，金色和异画按金色合成价；核心、免费和钻石不计收益。卡库缺少逐卡可分解标记，特殊赠送卡等可能无法分解，以游戏内为准。</p><p>清单在本次页面打开期间保留，刷新页面后清空。</p></details>
     <footer className="refund-footer"><button type="button" className="simple-button" disabled={!selections.length} onClick={onClear}>清空清单</button><span>仅预估</span></footer>
   </aside>;

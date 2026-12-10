@@ -1,9 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fullRefundValue, refundPreview } from '../src/collection/refund.js';
+import { fullRefundValue, refundPreview, refundDropCard, refundSelectionError } from '../src/collection/refund.js';
 
 const card = { dbfId: 1, rarity: 'COMMON', set: 'TGT', counts: [8, 3, 0, 0] };
 const selection = (dbfId, displayQuality = 'normal') => ({ dbfId, displayQuality });
+
+test('dragged cards resolve the displayed finish using current collection counts', () => {
+  const dropped = refundDropCard(JSON.stringify({ dbfId: 1, quality: 'golden', counts: [999, 999] }), [card]);
+  assert.equal(dropped.displayQuality, 'golden');
+  assert.deepEqual(dropped.counts, card.counts);
+  assert.equal(refundSelectionError(dropped), '');
+  assert.match(refundSelectionError(dropped, [selection(1, 'golden')]), /已加入/);
+  assert.equal(refundSelectionError(dropped, [selection(1)]), '');
+});
+
+test('drop validation rejects unknown identities, invalid payloads, unowned and excluded finishes', () => {
+  for (const raw of ['invalid', 'null', '[]', '{"dbfId":999,"quality":"normal"}', '{"dbfId":1,"quality":"unknown"}', '{"dbfId":"1","quality":"normal"}']) {
+    assert.equal(refundDropCard(raw, [card]), null);
+  }
+  assert.match(refundSelectionError({ ...card, counts: [0, 0, 0, 0] }), /尚未拥有/);
+  assert.match(refundSelectionError({ ...card, set: 'CORE' }), /不计分解收益/);
+  assert.match(refundSelectionError({ ...card, counts: [0, 0, 1, 0], displayQuality: 'diamond' }), /不计分解收益/);
+});
 
 test('full refund uses crafting values rather than ordinary disenchant prices', () => {
   for (const [rarity, normal, golden] of [['COMMON', 40, 400], ['RARE', 100, 800], ['EPIC', 400, 1600], ['LEGENDARY', 1600, 3200]]) {

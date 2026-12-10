@@ -5,7 +5,7 @@ import UnavailableState from './components/UnavailableState.jsx';
 import useViewTransition from './useViewTransition.js';
 import CollectionGrid from './collection/CollectionGrid.jsx';
 import RefundPanel from './collection/RefundPanel.jsx';
-import { refundKey } from './collection/refund.js';
+import { refundKey, refundSelectionError } from './collection/refund.js';
 import Filters, { ClassSelector } from './collection/Filters.jsx';
 import CardDetails from './collection/CardDetails.jsx';
 import SyncDialog from './collection/SyncDialog.jsx';
@@ -55,10 +55,12 @@ export default function App() {
   const [refundOpen, setRefundOpen] = useState(false);
   /** Add one finish once; preview quantities always come from the current collection. */
   const addRefund = useCallback(card => {
+    const message = refundSelectionError(card, refundSelections);
+    if (message) { setNotice(message); return; }
     setRefundSelections(previous => previous.some(entry => refundKey(entry) === refundKey(card)) ? previous
       : [...previous, { dbfId: card.dbfId, displayQuality: card.displayQuality || 'normal' }]);
     setRefundOpen(true);
-  }, []);
+  }, [refundSelections]);
   const filtersBeforeBuild = useRef(null);
   const mainSyncFile = useRef(null);
   const syncInFlight = useRef(false);
@@ -286,13 +288,13 @@ export default function App() {
             cards: visible.map(card => [card.dbfId, card.displayQuality || '', ...(card.counts || []), card.deckCount || 0, card.deckMissing || 0]),
             draft: building ? deckController.draft.entries.map(({ id, count, variants }) => [id, count, variants]) : null })} onPage={setPage} onSelect={building && !deckOnly ? deckController.addCard : selectCard}
             deckEntries={building ? deckController.draft.entries : undefined} onDetails={building ? selectCard : undefined} addMode={building && !deckOnly} dragMode={building} onNotice={setNotice}
-            refundSelections={refundSelections} onRefund={addRefund}
+            refundSelections={refundSelections} onRefund={addRefund} refundDragMode={!building && refundOpen}
             onReset={() => updateFilters({ ...DEFAULT_FILTERS })} loading={loading} />}
       </div>
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
     </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}
       onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))} onClear={() => setRefundSelections([])}
-      onClose={() => setRefundOpen(false)} onCard={selectCard} /> : null}</div>}
+      onClose={() => setRefundOpen(false)} onCard={selectCard} onAdd={addRefund} onNotice={setNotice} /> : null}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
     <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>

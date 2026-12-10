@@ -1,4 +1,10 @@
 .content-grid.refund-mode{grid-template-columns:minmax(0,1fr) 310px}
+.refund-panel{position:relative}
+.content-grid .refund-panel.drop-ready{border-color:#f5d36b;box-shadow:inset 0 0 0 2px #f5d36b88,0 0 18px #efbd4d66}
+.refund-drop-hint{position:absolute;z-index:5;inset:8px;display:grid;place-items:center;padding:20px;border:2px dashed #ebcb7c;border-radius:6px;background:#25180ee8;color:#ffe49a;font-size:15px;font-weight:700;text-align:center;pointer-events:none}
+.refund-mode #collection-view .card[draggable=true]{cursor:grab}
+.refund-mode #collection-view .card[draggable=true]:active{cursor:grabbing}
+.refund-mode #collection-view .dragging-card{opacity:.55}
 .content-grid .refund-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:14px;background:linear-gradient(145deg,#352619,#18110c);animation:refund-enter 240ms ease-in-out both}
 .refund-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:14px;border-bottom:1px solid #a5824b66}
 .refund-heading small{color:#c9b081;font-size:11px}.refund-heading h2{margin:4px 0 0;font-size:21px;color:#f5dfaf}
@@ -18,9 +24,6 @@
 .refund-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px}.refund-footer span{color:#c9b081;font-size:11px}
 .refund-panel button:focus-visible,.refund-help summary:focus-visible{outline:2px solid #85cfff;outline-offset:-2px}
 #collection-view .refund-pending{position:absolute;top:4px;left:50%;transform:translateX(-50%);padding:4px 9px;border:1px solid #e9cb7a;border-radius:3px;background:#392716ed;color:#ffe6a1;font-size:11px;white-space:nowrap;pointer-events:none}
-.refund-mode #collection-view>.filters-bottom{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto;gap:5px;padding:7px}
-.refund-mode #collection-view>.filters-bottom .expansion-control,.refund-mode #collection-view>.filters-bottom .mana-row,.refund-mode #collection-view>.filters-bottom .collection-tools{grid-column:1;grid-row:auto}
-.refund-mode #collection-view>.filters-bottom .collection-tools{flex-wrap:wrap}
 .refund-reopen{align-self:center;white-space:nowrap;margin-right:8px}
 @keyframes refund-enter{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:1050px){.content-grid.refund-mode{grid-template-columns:minmax(0,1fr) 270px}.content-grid .refund-panel{padding:10px}}
