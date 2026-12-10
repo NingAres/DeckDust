@@ -292,7 +292,7 @@ export default function App() {
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
     </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}
       onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))} onClear={() => setRefundSelections([])}
-      onClose={() => setRefundOpen(false)} onCard={selectCard} artMode={deckArtMode} /> : null}</div>}
+      onClose={() => setRefundOpen(false)} onCard={selectCard} /> : null}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
     <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>

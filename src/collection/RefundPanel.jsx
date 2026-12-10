@@ -7,7 +7,7 @@ import { refundPreview } from './refund.js';
 import './refund.css';
 
 /** Preview full-refund totals without writing collection or deck data. */
-export default function RefundPanel({ selections, cards, onRemove, onClear, onClose, onCard, artMode }) {
+export default function RefundPanel({ selections, cards, onRemove, onClear, onClose, onCard }) {
   const preview = useMemo(() => refundPreview(selections, cards), [selections, cards]);
   return <aside className="deck refund-panel" aria-label="全额预分解">
     <header className="refund-heading"><div><small>粉尘预估</small><h2>全额预分解</h2></div>
@@ -21,7 +21,7 @@ export default function RefundPanel({ selections, cards, onRemove, onClear, onCl
       const label = QUALITIES.find(([key]) => key === row.quality)[1];
       return <div className={`refund-row quality-${row.quality}`} key={row.key}>
         <button type="button" className="refund-card" onClick={() => onCard({ ...row.card, displayQuality: row.quality })} title="查看详情">
-          <DeckStripArt card={row.card} mode={artMode} />
+          <DeckStripArt card={row.card} mode="layered" />
           <span><b>{row.card.name}</b><small>{label} · 拥有 {row.count} 张{!row.unit ? ' · 不计收益' : ''}</small></span>
         </button>
         <button type="button" className="refund-remove" aria-label={`移除${row.card.name}（${label}）`} onClick={() => onRemove(row.key)}><Icon name="close" /></button>

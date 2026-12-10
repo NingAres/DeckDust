@@ -11,8 +11,7 @@
 .refund-row{margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) 30px;overflow:hidden;border:1px solid #938474;border-radius:4px;background:#261c13}
 .refund-row.quality-golden{border-color:#d1ac55}.refund-row.quality-signature{border-color:#39bca6}
 .refund-card{position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:58px;border:0;padding:8px;text-align:left;background:#392b20;color:#fff0cf}
-.refund-card .strip-art-layer{position:absolute;inset:0;z-index:-1;pointer-events:none}.refund-card .strip-art{position:absolute;inset:0 0 0 auto;width:70%;height:100%;object-fit:cover;opacity:.4}
-.refund-card>span:last-child{position:relative;display:grid;gap:4px;text-shadow:0 1px 3px #000}.refund-card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.refund-card small{font-size:11px;color:#e0c89e}
+.refund-card>span:last-child{position:relative;z-index:2;display:grid;gap:4px;text-shadow:0 1px 3px #000}.refund-card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.refund-card small{font-size:11px;color:#e0c89e}
 .refund-remove{border:0;background:#392b20;color:#e3cda6;padding:5px}.refund-remove:hover{background:#643e29}
 .refund-row-totals{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 8px;border-top:1px solid #a5824b55;font-size:11px;color:#ccb48a}.refund-row-totals strong{display:flex;align-items:center;gap:3px;color:#f5d488;font-variant-numeric:tabular-nums}
 .refund-help{flex:none;padding:10px 0;font-size:11px;color:#d6c29b;border-top:1px solid #a5824b66}.refund-help summary{cursor:pointer}.refund-help p{line-height:1.65;margin:8px 0;max-width:100%}.refund-help[open]{max-height:30%;overflow:auto}

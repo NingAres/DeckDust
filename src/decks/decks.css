@@ -209,13 +209,13 @@
   .deck-editor .deck-hero { gap: 5px; }
   .deck-editor .deck-title-edit-trigger b, .deck-editor .deck-title-edit-input { font-size: 15px; }
 }
-/* Deck banners keep both proportional cover and the composite treatment available. */
+/* Share strip cropping and the gradual text-to-art blend with the refund list. */
 .deck-editor .row { background: #392b20; border-color: #91816b; }
-.deck-editor .strip-art-layer { position: absolute; inset: 0; width: 100%; z-index: 0; pointer-events: none; overflow: hidden; }
+.deck-editor .strip-art-layer, .refund-card .strip-art-layer { position: absolute; inset: 0; width: 100%; z-index: 0; pointer-events: none; overflow: hidden; }
 .deck-editor .strip-art-layer--cover .strip-art { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: center var(--strip-focus-y, 50%); opacity: 1; }
-.deck-editor .strip-art-layer--layered { background: #30271f; }
-.deck-editor .strip-art-layer--layered .strip-art-frame { position: absolute; z-index: 1; top: 0; right: 0; display: block; width: 58%; height: 100%; overflow: hidden; }
-.deck-editor .strip-art-layer--layered .strip-art { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: center var(--strip-focus-y, 50%); opacity: 1; mask-image: linear-gradient(90deg, transparent 0%, #00000018 14%, #00000059 30%, #000000ad 48%, #000000e6 66%, #000 86%, #000 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #00000018 14%, #00000059 30%, #000000ad 48%, #000000e6 66%, #000 86%, #000 100%); }
+.deck-editor .strip-art-layer--layered, .refund-card .strip-art-layer--layered { background: #30271f; }
+.deck-editor .strip-art-layer--layered .strip-art-frame, .refund-card .strip-art-layer--layered .strip-art-frame { position: absolute; z-index: 1; top: 0; right: 0; display: block; width: 58%; height: 100%; overflow: hidden; }
+.deck-editor .strip-art-layer--layered .strip-art, .refund-card .strip-art-layer--layered .strip-art { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: center var(--strip-focus-y, 50%); opacity: 1; mask-image: linear-gradient(90deg, transparent 0%, #00000018 14%, #00000059 30%, #000000ad 48%, #000000e6 66%, #000 86%, #000 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #00000018 14%, #00000059 30%, #000000ad 48%, #000000e6 66%, #000 86%, #000 100%); }
 .deck-editor .row[role="button"] { cursor: pointer; }
 .deck-editor .row[aria-disabled="true"] { cursor: default; }
 .deck-editor .row[role="button"]:focus-visible { outline: 2px solid #85cfff; outline-offset: 2px; }
