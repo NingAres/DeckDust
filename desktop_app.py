@@ -11,7 +11,7 @@ import webview
 from local_server import LocalServer, create_server
 from data_directory import DataDirectoryRedirected, relaunch_from_desktop
 from deck_export_directory import deck_export_directory
-from collection_service import packrecord_directory
+from collection_service import collection_record_directory
 
 
 APP_NAME = "Deck Dust"
@@ -132,7 +132,7 @@ def _run_application(lock) -> int:
 
     try:
         export_dir = deck_export_directory()
-        collection_dir = packrecord_directory(ROOT)
+        collection_dir = collection_record_directory(ROOT)
         collection_dir.mkdir(parents=True, exist_ok=True)
         api = DesktopApi(export_dir, collection_dir)
         window = webview.create_window(APP_NAME, _frontend_url(), width=1520, height=910, min_size=(980, 680), js_api=api)

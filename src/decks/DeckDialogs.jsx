@@ -124,7 +124,7 @@ export default function DeckDialogs({ controller, cards, cardReferences = [], on
       setExportingPng(true);
       try {
         const result = await exportDeckPng(dialog.deck, exportCards, artMode);
-        onNotice(result.destination === 'browser' ? '卡组 PNG 已下载。' : '卡组 PNG 已保存到“套牌导出”文件夹。');
+        onNotice(result.destination === 'browser' ? '卡组 PNG 已下载。' : '卡组 PNG 已保存到 exports 文件夹。');
       }
       catch (error) { onNotice(error.message || 'PNG 图片导出失败。'); }
       finally { setExportingPng(false); }
@@ -134,7 +134,7 @@ export default function DeckDialogs({ controller, cards, cardReferences = [], on
         const name = `${exportDeck.name.replace(/[<>:"/\\|?*]/g, '_')}.json`;
         const blob = new Blob([JSON.stringify({ decks: [exportDeck] }, null, 2)], { type: 'application/json' });
         const result = await saveDeckExport(name, blob);
-        onNotice(result.destination === 'browser' ? '套牌 JSON 已下载。' : '套牌 JSON 已保存到“套牌导出”文件夹。');
+        onNotice(result.destination === 'browser' ? '套牌 JSON 已保存到 exports 文件夹。' : '套牌 JSON 已保存到 exports 文件夹。');
       } catch (error) { onNotice(error.message || 'JSON 文件导出失败。'); }
       finally { setSavingJson(false); }
     }}>{savingJson ? '正在保存 JSON…' : '导出 JSON 文件'}</button></div></>}

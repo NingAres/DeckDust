@@ -25,15 +25,22 @@ EXCLUDED_SETS = {'HERO_SKINS', 'PLACEHOLDER_202204', 'CORE_HIDDEN', 'VANILLA'}
 HSREPLAY_SNAPSHOT_PREFIX = 'deck-dust-hsreplay-'
 
 
-def packrecord_directory(root: Path | None = None, data_dir: Path | None = None) -> Path:
-    """Return persistent storage for rolling HSReplay collection snapshots."""
+def collection_record_directory(root: Path | None = None, data_dir: Path | None = None) -> Path:
+    """Return persistent storage for collection history snapshots."""
+    data_root = prepare_data_directory(data_dir)
     if getattr(sys, 'frozen', False):
-        legacy_directory = Path(sys.executable).resolve().parent / 'packrecord'
+        legacy_directories = [Path(sys.executable).resolve().parent / 'packrecord']
     else:
-        legacy_directory = Path(root or RESOURCE_ROOT).resolve() / 'packrecord'
-    directory = prepare_data_directory(data_dir) / 'packrecord'
+        source_root = Path(root or RESOURCE_ROOT).resolve()
+        legacy_directories = [
+            source_root / 'packrecord',
+            source_root / 'dist' / 'DeckDust' / 'packrecord',
+        ]
+    directory = data_root / 'collection_record'
     directory.mkdir(parents=True, exist_ok=True)
-    migrate_directory_contents(legacy_directory, directory)
+    for legacy_directory in legacy_directories:
+        migrate_directory_contents(legacy_directory, directory)
+    migrate_directory_contents(data_root / 'packrecord', directory)
     return directory
 
 
@@ -61,7 +68,7 @@ class CollectionStore:
     def __init__(self, root: Path = RESOURCE_ROOT, data_dir: Path | None = None):
         self.root = root
         self.data_dir = prepare_data_directory(data_dir)
-        self.snapshot_dir = packrecord_directory(root, self.data_dir)
+        self.snapshot_dir = collection_record_directory(root, self.data_dir)
         self.db_path = self.data_dir / 'collection.sqlite3'
         self.lock = threading.RLock()
         with self.connect() as conn:

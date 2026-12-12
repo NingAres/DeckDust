@@ -11,6 +11,6 @@ npm run build
 
 For desktop development, install `desktop-requirements.txt` and run `python desktop_app.py`. Use `DECK_DUST_DATA_DIR` to point manual checks at an isolated temporary directory.
 
-Pack history snapshots are stored under `%LOCALAPPDATA%\Deck Dust\Data\packrecord`; deck exports are stored under `%LOCALAPPDATA%\Deck Dust\Exports\套牌导出`. Older files beside the executable are copied into these persistent folders on launch. Existing files are kept; name collisions are migrated with a numbered suffix.
+Collection history snapshots are stored under `%LOCALAPPDATA%\Deck Dust\Data\collection_record`; deck exports are stored under `%LOCALAPPDATA%\Deck Dust\exports`. Older files beside the executable and in the previous app-data folders are copied into these persistent folders on launch. Existing files are kept; name collisions are migrated with a numbered suffix. The desktop file pickers and browser-backed local API use the same destinations. The browser preview listens on port `8766`; Vite's `/api` proxy and the desktop service use port `18765`.
 
 See `PROJECT_REQUIREMENTS.md` for user-facing behavior and data rules. Before changing remote backup behavior, read `CLOUD_BACKUP.md` and `CLOUD_OPERATIONS.md`.
