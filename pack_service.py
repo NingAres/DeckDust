@@ -125,6 +125,8 @@ class PackStore:
             for table in ('expansions', 'records', 'events', 'imports', 'settings'):
                 for action in ('INSERT', 'UPDATE', 'DELETE'):
                     db.execute(f'CREATE TRIGGER IF NOT EXISTS version_{table}_{action} AFTER {action} ON {table} BEGIN UPDATE state_version SET revision=revision+1 WHERE id=1; END')
+            db.execute('BEGIN IMMEDIATE')
+            self._repair_legacy_pack_types(db)
         self._split_confirmed_batches()
 
     @contextmanager
@@ -141,6 +143,36 @@ class PackStore:
     def backup(self, destination=None):
         with closing(sqlite3.connect(self.db_path)) as source, closing(sqlite3.connect(destination or self.data_dir / 'packs.previous.sqlite3')) as target:
             source.backup(target)
+
+    def _repair_legacy_pack_types(self, db, *, importing=False):
+        """Fix unused legacy duplicates in the caller's transaction. Imports already have a backup."""
+        fixes = []
+        for name in ('威兹班历险记', '暴风城'):
+            rows = db.execute('SELECT * FROM expansions WHERE name=?', (name,)).fetchall()
+            if len(rows) != 2 or any(r['type'] != 'normal' or r['legacy_id'] is None or not r['raw_json'] for r in rows):
+                continue
+            # The catalogue entry has a name. The orphan recreated from a normal
+            # pack has expansion_name instead and must retain its history and pity.
+            originals = [(r['id'], json.loads(r['raw_json'])) for r in rows]
+            catalogue = [key for key, raw in originals if raw.get('name') == name and raw.get('type') == 'normal']
+            if len(catalogue) != 1:
+                continue
+            candidate = catalogue[0]
+            orphan = next(raw for key, raw in originals if key != candidate)
+            if (orphan.get('expansion_name') != name or orphan.get('expansion_type') != 'normal'
+                    or number(orphan.get('normal')) <= 0):
+                continue
+            if any(db.execute(f'SELECT 1 FROM {table} WHERE expansion_id=? LIMIT 1', (candidate,)).fetchone()
+                   for table in ('records', 'legacy_cycles', 'events')):
+                continue
+            fixes.append((candidate,))
+        if not fixes:
+            return
+        if not importing:
+            directory = self.data_dir / 'backups'
+            directory.mkdir(parents=True, exist_ok=True)
+            self.backup(directory / (uid('packs-before-expansion-types-') + '.sqlite3'))
+        db.executemany("UPDATE expansions SET type='gold' WHERE id=?", fixes)
 
     def _event_groups(self, selected_events):
         groups, current = [], []
@@ -506,6 +538,7 @@ class PackStore:
                             db.execute('INSERT INTO records VALUES (?,?,?,?,?,?,?,?)', ('legacy-r-' + str(row['id']), expansion_ids[row['expansion_id']], encode(payload), encode(payload), row['id'], 1, 0, row.get('create_time') or now()))
                         else:
                             db.execute('INSERT INTO legacy_cycles VALUES (?,?,?,?,?,?)', ('legacy-c-' + str(row['id']), expansion_ids[row['expansion_id']], encode(payload), int(bool(row['has_legendary'])), row['id'], encode(row)))
+                self._repair_legacy_pack_types(db, importing=True)
                 clusters = {}
                 for date, items in details.items():
                     for index, event in enumerate(items):

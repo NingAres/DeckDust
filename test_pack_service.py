@@ -204,6 +204,42 @@ class PackTests(unittest.TestCase):
         (directory / 'pack_details.json').write_text(encode({'2026-10-25': [{'time': '2026-10-25 20:00:00', 'version': '123_1', 'cards': cards}]}), encoding='utf-8')
         return directory
 
+    def test_duplicate_legacy_pack_types_on_import_and_reopen(self):
+        """Keep normal orphan cycles and convert only the unused catalogue entries."""
+        directory = self.legacy()
+        names = ('威兹班历险记', '暴风城')
+        with closing(sqlite3.connect(directory / 'hs_pack.db')) as db, db:
+            for index, name in enumerate(names, 2):
+                db.execute("INSERT INTO expansion VALUES (?,?,'normal',NULL,NULL)", (index, name))
+                db.execute("""INSERT INTO pack_record
+                    SELECT ?,?,?,expansion_type,pack_count,normal,gold_normal,rare,gold_rare,epic,
+                           gold_epic,legendary,gold_legendary,variant_legendary,has_legendary,open_time,create_time
+                    FROM pack_record WHERE id=1""", (index, index + 10, name))
+        self.store.import_legacy(directory)
+        snapshot = self.store.read()
+        for index, name in enumerate(names, 2):
+            self.assertEqual({e['id']: e['defaultType'] for e in snapshot['expansions'] if e['name'] == name},
+                             {f'legacy-e-{index}': 'gold', f'legacy-e-{index + 10}': 'normal'})
+        with self.store.connect() as db:
+            self.assertEqual([json.loads(r[0])['type'] for r in db.execute(
+                "SELECT raw_json FROM expansions WHERE type='gold'")], ['normal', 'normal'])
+            db.execute("UPDATE expansions SET type='normal' WHERE type='gold'")
+        # Simulate an older installation that has since used one of the duplicates.
+        self.store.save_record({**self.record(), 'expansionId': 'legacy-e-2'})
+        before = self.store.read()
+        reopened = PackStore(self.store.data_dir, CATALOG)
+        after = reopened.read()
+        types = {e['id']: e['defaultType'] for e in after['expansions']}
+        self.assertEqual(types['legacy-e-2'], 'normal')
+        self.assertEqual(types['legacy-e-3'], 'gold')
+        for key in ('records', 'cycles', 'statsRecords', 'recentRecords'):
+            self.assertEqual(before[key], after[key])
+        self.assertEqual(PackStore(self.store.data_dir, CATALOG).revision(), after['revision'])
+        backups = list((self.store.data_dir / 'backups').glob('packs-before-expansion-types-*.sqlite3'))
+        self.assertEqual(len(backups), 1)
+        with closing(sqlite3.connect(backups[0])) as db:
+            self.assertEqual(db.execute("SELECT type FROM expansions WHERE id='legacy-e-3'").fetchone()[0], 'normal')
+
     def test_lossless_legacy_import_separate_baseline_and_corrected_history(self):
         directory = self.legacy()
         before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
