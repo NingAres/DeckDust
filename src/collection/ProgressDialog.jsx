@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { SetIcon } from '../components/SetPicker.jsx';
 import Modal from '../components/Modal.jsx';
 import { QUALITIES, SET_NAMES, progress } from './model.js';
 import { compareSetsByRelease } from './set-order.js';
@@ -19,7 +20,7 @@ export default function ProgressDialog({ cards, meta, onClose, onChooseSet }) {
     <p className="help-text">普通、金色、钻石和异画合并计算。传说需要 1 张，其他卡牌需要 2 张；重复持有不增加完成度。英雄皮肤、佣兵及经典模式副本不计入。</p>
     <p className="dust-estimate">缺卡合成估算 <b>{stats.dust.toLocaleString()} 粉尘</b><small>按普通卡合成价格计算，不含核心系列和免费卡。</small></p>
     <h3>扩展包进度</h3><div className="set-progress-list">{groups.map(row => <button className="set-progress-row" key={row.set} onClick={() => onChooseSet(row.set)}>
-      <span>{SET_NAMES[row.set] || row.set}</span><div className="progress-track"><span style={{ width: `${row.percent}%` }} /></div><span>{row.ownedTypes} / {row.types} 种</span><b>{row.percent}%</b>
+      <span className="set-progress-name"><SetIcon set={row.set} />{SET_NAMES[row.set] || row.set}</span><div className="progress-track"><span style={{ width: `${row.percent}%` }} /></div><span>{row.ownedTypes} / {row.types} 种</span><b>{row.percent}%</b>
     </button>)}</div>
     {meta.lastModified ? <p className="help-text">收藏来源时间：{new Date(meta.lastModified).toLocaleString('zh-CN')}</p> : null}
   </Modal>;

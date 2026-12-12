@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import usePacks from './usePacks.js';
+import { SetIcon } from '../components/SetPicker.jsx';
+import { packIcon } from './pack-options.js';
 import PackArt from './PackArt.jsx';
 import PackSymbol from './PackSymbol.jsx';
 import Icon from '../components/Icon.jsx';
@@ -67,7 +69,7 @@ export default function PackCompare() {
     </div>
     <aside className="pack-comparison-controls"><header><h3>选择对比卡包</h3><span>{selected.length} / 5</span></header><p>选择 2–5 类卡包，同系列不同类型分别统计。</p><input type="search" aria-label="搜索对比卡包" placeholder="搜索扩展包或卡包类型…" value={query} onChange={event => setQuery(event.target.value)}/><div className="pack-comparison-options">{filtered.map(row => {
       const index = selected.findIndex(item => item.key === row.key), checked = index >= 0;
-      return <button className={`pack-comparison-option ${checked ? `is-selected tone-${index}` : ''}`} key={row.key} aria-pressed={checked} disabled={!checked && selected.length >= 5} onClick={() => toggle(row.key)}><PackArt set={row.set} type={row.type} assetName={row.records[0]?.artName}/><span><b>{row.set}</b><small>{PACK_TYPES[row.type]} · {format(row.count, 0)} 包</small></span><i>{checked ? LETTERS[index] : '+'}</i></button>;
+      return <button className={`pack-comparison-option set-choice ${checked ? `is-selected tone-${index}` : ''}`} key={row.key} aria-pressed={checked} disabled={!checked && selected.length >= 5} onClick={() => toggle(row.key)}><SetIcon {...packIcon(row.set, row.records[0]?.artName)} /><span><b>{row.set}</b><small>{PACK_TYPES[row.type]} · {format(row.count, 0)} 包</small></span><i>{checked ? LETTERS[index] : '+'}</i></button>;
     })}{!filtered.length && !api.loading && <p className="pack-comparison-no-options">{rows.length ? '没有匹配的卡包' : '暂无开包统计记录'}</p>}</div><div className="pack-comparison-selection"><span>已选卡包</span>{selected.map((row, index) => <button key={row.key} onClick={() => toggle(row.key)} aria-label={`移除 ${identity(row)}`}><b>{LETTERS[index]}</b><span>{identity(row)}</span><i aria-hidden="true">×</i></button>)}</div><small className="pack-comparison-hint">{pair ? '两包模式 · 直接显示差值' : selected.length > 2 ? '多包模式 · 标记各项领先值' : '再加入一种卡包即可开始对比'}</small></aside>
   </section>;
 }

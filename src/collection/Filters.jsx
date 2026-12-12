@@ -1,6 +1,8 @@
+import SetPicker from '../components/SetPicker.jsx';
+import { collectionSelection, setOptions } from './set-options.js';
 import Icon from '../components/Icon.jsx';
 import ClassEmblem from '../components/ClassEmblem.jsx';
-import { CLASSES, QUALITIES, RARITIES, SET_NAMES, DEFAULT_FILTERS } from './model.js';
+import { CLASSES, QUALITIES, RARITIES, DEFAULT_FILTERS } from './model.js';
 
 const COLLECTION_CLASS_ORDER = [
   'DEATHKNIGHT', 'DEMONHUNTER', 'DRUID', 'HUNTER', 'MAGE', 'PALADIN',
@@ -24,10 +26,9 @@ export function ClassSelector({ value, onChange, allowedClasses }) {
 export default function Filters({ filters, sets, onChange, onMore }) {
   const advanced = ['format', 'quality', 'ownership', 'threshold', 'type', 'sort'].some(key => filters[key] !== DEFAULT_FILTERS[key]);
   return <footer className="filters-bottom">
-      <div className="expansion-control"><img className="set-selector-art" src="/assets/native-ui/extracted/set-book-emblem.png" alt="" />
-        <select className="set-select" aria-label="扩展包筛选" value={filters.set} onChange={event => onChange({ set: event.target.value })}>
-          <option value="">所有扩展包</option>{sets.map(set => <option value={set} key={set}>{SET_NAMES[set] || set}</option>)}
-        </select>
+      <div className="expansion-control">
+        <SetPicker label="扩展包筛选" options={setOptions(sets, '所有扩展包', '', true)}
+          value={filters.set || filters.format} onChange={({ id }) => onChange(collectionSelection(id, filters.format))} />
       </div>
       <div className="mana-row" role="group" aria-label="法力值筛选">
         {['0', '1', '2', '3', '4', '5', '6', '7+'].map(mana => <button type="button" className={`mana ${filters.mana === mana ? 'active' : ''}`} key={mana}

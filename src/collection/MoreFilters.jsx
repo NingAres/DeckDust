@@ -1,3 +1,6 @@
+import SetPicker from '../components/SetPicker.jsx';
+import { FORMATS } from './set-options.js';
+import { matchesSetScope } from './set-order.js';
 import Modal from '../components/Modal.jsx';
 import WheelSelect from '../components/WheelSelect.jsx';
 import { TYPES, QUALITIES, DEFAULT_FILTERS } from './model.js';
@@ -5,9 +8,9 @@ import { TYPES, QUALITIES, DEFAULT_FILTERS } from './model.js';
 export default function MoreFilters({ filters, onChange, onClose }) {
   return <Modal title="更多收藏筛选" onClose={onClose} className="filter-modal">
     <div className="filter-form">
-    <label>模式范围<WheelSelect aria-label="模式范围" value={filters.format || ''} onValueChange={format => onChange({ format })}>
-      <option value="">全部模式</option><option value="@standard">标准模式</option><option value="@wild">狂野模式</option>
-    </WheelSelect></label>
+    <label>模式范围<SetPicker wheel label="模式范围" value={filters.format}
+      options={[{ id: '', label: '全部模式' }, ...FORMATS]}
+      onChange={({ id }) => onChange({ format: id, set: matchesSetScope(filters.set, id) ? filters.set : '' })} /></label>
     <label>卡牌品质<WheelSelect aria-label="卡牌品质" value={filters.quality} onValueChange={quality => onChange({ quality })}>
       <option value="">所有品质（分别展示）</option>{QUALITIES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
     </WheelSelect></label>

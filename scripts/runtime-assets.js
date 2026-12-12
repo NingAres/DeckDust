@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CLASSES } from '../src/collection/model.js';
+import { SET_ICONS } from '../src/collection/set-options.js';
 import { PACK_ASSETS } from '../src/packs/pack-assets.js';
 
 function sourceFiles(directory) {
@@ -18,6 +19,7 @@ export function runtimeAssets(root = '.') {
       if (!match[0].includes('${')) paths.add(match[0].slice(1));
     }
   }
+  for (const set of SET_ICONS) paths.add(`assets/native-ui/set-icons/${set}.svg`);
   for (const [, , slug] of CLASSES) paths.add(`assets/native-ui/class-emblems/${slug}.png`);
   for (let mana = 0; mana <= 7; mana++) paths.add(`assets/mana-crystals/mana-${mana}.png`);
   for (const icon of ['common', 'rare', 'epic', 'legendary', 'dust']) paths.add(`assets/pack-icons/${icon}.png`);

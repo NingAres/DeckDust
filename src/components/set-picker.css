@@ -1,0 +1,105 @@
+/* The option list lives in the browser's top layer, including inside native dialogs. */
+.set-mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  object-fit: contain;
+  filter: brightness(0) saturate(100%) invert(16%) sepia(15%) saturate(1119%) hue-rotate(352deg);
+}
+.set-mark.set-cover { filter: drop-shadow(0 1px 1px #27140480); }
+.set-trigger,
+.set-menu .set-choice,
+button.set-choice:is(.expansion-list-item, .pack-comparison-option) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  border: 2px ridge #9b7946;
+  border-radius: 4px;
+  color: #362717;
+  background: #f2e6d9 url('/assets/ui-skin/parchment-wrinkle.png') center / cover;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px #35251b, inset 0 0 7px 1px #39210ba1, 0 1px 2px #160c07b3;
+  text-shadow: 0 1px #ffefd862;
+  transition: box-shadow 160ms ease-in-out, border-color 160ms ease-in-out, filter 160ms ease-in-out;
+}
+.set-trigger {
+  height: 36px;
+  padding: 0 8px;
+  gap: 7px;
+  font: 650 13px var(--font-ui);
+}
+.set-trigger > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.set-trigger > svg { flex: none; margin-left: auto; width: 14px; height: 14px; transform: rotate(90deg); filter: none; }
+.set-trigger[aria-expanded=true] > svg { transform: rotate(-90deg); }
+.ac-filters .set-trigger, .cs-set-filter .set-trigger { width: 192px; height: 42px; }
+.expansion-control .set-trigger { height: 100%; }
+.pending-expansion-picker .set-trigger { height: 46px; }
+.pack-form-label:has(.set-trigger), .ac-filters label:has(.set-trigger) { min-width: 0; }
+.set-progress-name, .cs-scope button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.set-progress-name { justify-content: flex-start; }
+.cs-scope .set-mark, .set-progress-name .set-mark { width: 20px; height: 20px; }
+.cs-scope [aria-pressed=true] .set-mark { filter: brightness(0) invert(95%) sepia(26%); }
+@media (max-width: 600px) {
+  .cs-set-filter .set-trigger { flex: 1; }
+  .cs-scope button { font-size: 11px; gap: 2px; }
+  .cs-scope .set-mark { width: 16px; }
+  .set-trigger { gap: 4px; font-size: 12px; padding-inline: 5px; }
+}
+.set-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(300px, 100vw - 16px);
+  max-height: min(520px, 90vh);
+  padding: 7px 9px;
+  border: 3px ridge #754b28;
+  border-radius: 6px;
+  background: #25170c url('/assets/ui-skin/wood-rail.png') center / cover;
+  box-shadow: inset 0 0 8px 4px #080400, 0 6px 22px #140a04ac;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ad8751 #25170c;
+  font: 600 20px/1.2 KaiTi, STKaiti, 'Kaiti SC', serif;
+  letter-spacing: .06em;
+  animation: set-appear 160ms ease-in-out;
+}
+@keyframes set-appear { from { opacity: 0; } }
+.set-heading {
+  display: block;
+  padding: 10px 17px;
+  margin: 3px 0;
+  color: #d5b689;
+  font: 18px/1.2 KaiTi, STKaiti, serif;
+  text-shadow: 0 1px 2px #170a03;
+  background: #51321c url('/assets/ui-skin/wood-header.png') center / cover;
+  box-shadow: inset 0 0 8px 2px #140904, 0 1px 2px #100901;
+}
+.set-menu .set-choice {
+  min-height: 67px;
+  margin: 4px 0;
+  padding: 5px 10px;
+  gap: 14px;
+  overflow-wrap: anywhere;
+  border: 4px ridge #664925;
+  background-color: #bcbbc2;
+  box-shadow: inset 0 0 0 2px #3a2e24, inset 0 0 10px 4px #27180cd4, 0 1px 3px 1px #0d0805;
+}
+.set-menu .set-choice:nth-child(even) { background-position: bottom; }
+.set-menu .set-heading ~ .set-choice { border-color: #be994d #543a22 #967337; }
+.set-menu .set-mark { width: 45px; height: 45px; }
+.set-menu .set-choice small { display: block; margin-top: 3px; font: 600 12px/1.2 var(--font-ui); color: #634325; }
+.set-trigger:hover, .set-menu .set-choice:hover, button.set-choice:not(:disabled):hover { filter: brightness(1.12); }
+.set-menu .set-choice:focus-visible, .set-trigger:focus-visible { outline: 2px solid #fff2b1; outline-offset: -5px; }
+.set-trigger[aria-expanded=true],
+.set-menu .set-choice[aria-selected=true],
+button.set-choice:is(.expansion-list-item, .pack-comparison-option)[aria-pressed=true] {
+  border-color: #8ddaff;
+  box-shadow: 0 0 6px 2px #2369fb, inset 0 0 3px 2px #deffff, inset 0 0 8px 5px #1d60d9, inset 0 0 10px 6px #231907;
+}
+button.set-choice:is(.expansion-list-item, .pack-comparison-option) { padding: 8px 10px; overflow-wrap: anywhere; }
+button.set-choice:is(.expansion-list-item, .pack-comparison-option) small { color: #694726; }
+button.set-choice:is(.expansion-list-item, .pack-comparison-option) .set-mark { width: 33px; height: 33px; }

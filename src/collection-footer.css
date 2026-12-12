@@ -1,9 +1,7 @@
 /* One layout contract for ordinary browsing and either sidebar, based on usable panel width. */
 #collection-view{container-type:inline-size;container-name:collection-panel}
 #collection-view>.filters-bottom{display:grid;grid-template-columns:minmax(150px,190px) minmax(300px,.85fr) minmax(470px,1.5fr);grid-template-rows:auto;align-items:center;gap:12px;height:auto;min-height:76px;padding:10px 12px}
-#collection-view>.filters-bottom .expansion-control{grid-column:1;grid-row:1;width:100%;min-width:0;max-width:none;height:42px;padding:3px 0 3px 38px}
-#collection-view>.filters-bottom .set-selector-art{left:0;top:6px;width:30px;height:30px}
-#collection-view>.filters-bottom .set-select{width:100%;min-width:0;height:36px;padding:0 3px;appearance:auto;border:0;border-bottom:1px solid #b28e51;border-radius:0;background:transparent;color:#f0d9a7;font-size:12px}
+#collection-view>.filters-bottom .expansion-control{grid-column:1;grid-row:1;width:100%;min-width:0;max-width:none;height:42px;padding:0}
 #collection-view>.filters-bottom .mana-row{grid-column:2;grid-row:1;min-width:0;justify-content:center;gap:2px}
 #collection-view>.filters-bottom .mana{flex:none;width:36px;height:42px}
 #collection-view>.filters-bottom .mana img{width:36px;height:42px}
@@ -44,8 +42,6 @@
 @container collection-panel (max-width:520px){
   #collection-view>.filters-bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:6px}
   #collection-view>.filters-bottom .expansion-control{grid-column:1;grid-row:1;height:36px;max-width:240px}
-  #collection-view>.filters-bottom .set-selector-art{top:3px}
-  #collection-view>.filters-bottom .set-select{height:30px}
   #collection-view>.filters-bottom .mana-row{grid-column:1;grid-row:2;justify-content:space-between}
   #collection-view>.filters-bottom .collection-tools{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr);gap:6px}
   #collection-view>.filters-bottom .search-box{height:36px}

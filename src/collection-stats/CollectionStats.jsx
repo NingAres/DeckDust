@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import UnavailableState from '../components/UnavailableState.jsx';
-import PackArt from '../packs/PackArt.jsx';
+import SetPicker, { SetIcon } from '../components/SetPicker.jsx';
+import { setOptions } from '../collection/set-options.js';
 import CollectionBreakdown, { Meter, QUALITIES } from './CollectionBreakdown.jsx';
 import CollectionSetDialog from './CollectionSetDialog.jsx';
 import Changing from './Changing.jsx';
@@ -35,9 +36,10 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
     <div className="paper cs-paper"><div className="cs-paper-scroll" tabIndex={0} role="region" aria-label="收藏统计内容，可上下滚动">
       <div className="cs-filters">
         <div className="cs-scope" role="group" aria-label="模式范围">
-          {[['all', '全部模式'], ['standard', '标准模式'], ['wild', '狂野模式']].map(([key, label]) => <button key={key} aria-pressed={scope === key} onClick={() => update({ scope: key, selected: 'all' })}>{label}</button>)}
+          {[['all', '全部模式'], ['standard', '标准模式'], ['wild', '狂野模式']].map(([key, label]) => <button key={key} aria-pressed={scope === key} onClick={() => update({ scope: key, selected: 'all' })}>{key !== 'all' && <SetIcon set={key.toUpperCase()} />}{label}</button>)}
         </div>
-        <label className="cs-set-filter"><span>扩展包</span><select value={effectiveSelected} onChange={event => update({ selected: event.target.value })}><option value="all">全部扩展包</option>{sets.map(set => <option value={set.id} key={set.id}>{set.name}</option>)}</select></label>
+        <label className="cs-set-filter"><span>扩展包</span><SetPicker label="扩展包" value={effectiveSelected}
+          options={setOptions(sets.map(set => set.id), '全部扩展包', 'all')} onChange={({ id }) => update({ selected: id })} /></label>
         <span className="cs-filter-hint">{selectedSets.length} 个卡牌系列 · 按真实收藏统计</span>
       </div>
       <p className="cs-mode-note">{scope === 'standard' ? '标准：核心系列与当前轮换内的 2025、2026 年扩展包。' : scope === 'wild' ? '狂野：包含标准系列，以及历年扩展包、冒险与怀旧系列。' : '全部：项目卡库中的完整系列，包含核心、历年扩展包、冒险与活动卡牌。'}</p>
@@ -58,7 +60,7 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
 
         <div className="cs-table-scroll" role="region" aria-label="扩展包收藏明细，可横向滚动" tabIndex={0}><table className="cs-table"><thead><tr><th scope="col">扩展包</th><th scope="col">全部品质</th><th scope="col">普通卡</th><th scope="col" title="包含钻石与异画传说，按卡牌种类去重">金卡</th><th scope="col">尚未拥有</th><th scope="col">当前品质完成度</th></tr></thead><tbody>{sortedSets.map(set => {
           const target = sum(set.rarities, 'total'), all = sum(set.rarities, 'any'), rate = completion(sum(set.rarities, key), target);
-          return <tr key={set.id} className={selected === set.id ? 'is-selected' : ''}><th scope="row"><button aria-haspopup="dialog" onClick={() => setDetailSet(set)}><PackArt set={set.name} /><span>{set.name}<small>{set.format === 'standard' ? '标准 / 狂野' : set.format === 'other' ? '活动系列' : '狂野'} · {target} 种</small></span><Icon name="right" /></button></th><td>{all}<small> / {target}</small></td><td>{sum(set.rarities, 'normal')}<small> / {target}</small></td><td className="cs-gold-number">{sum(set.rarities, 'golden')}<small> / {target}</small></td><td>{target - all}<small> 种</small></td><td><span className="cs-table-progress"><Meter owned={sum(set.rarities, key)} total={target} premium={chartQuality === 'mixed' ? sum(set.rarities, 'golden') : 0} /><Changing as="b" valueKey={rate}>{rate}%</Changing></span></td></tr>;
+          return <tr key={set.id} className={selected === set.id ? 'is-selected' : ''}><th scope="row"><button aria-haspopup="dialog" onClick={() => setDetailSet(set)}><SetIcon set={set.id} /><span>{set.name}<small>{set.format === 'standard' ? '标准 / 狂野' : set.format === 'other' ? '活动系列' : '狂野'} · {target} 种</small></span><Icon name="right" /></button></th><td>{all}<small> / {target}</small></td><td>{sum(set.rarities, 'normal')}<small> / {target}</small></td><td className="cs-gold-number">{sum(set.rarities, 'golden')}<small> / {target}</small></td><td>{target - all}<small> 种</small></td><td><span className="cs-table-progress"><Meter owned={sum(set.rarities, key)} total={target} premium={chartQuality === 'mixed' ? sum(set.rarities, 'golden') : 0} /><Changing as="b" valueKey={rate}>{rate}%</Changing></span></td></tr>;
         })}</tbody></table></div>
       </section>
       </div>

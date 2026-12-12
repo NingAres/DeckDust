@@ -9,7 +9,8 @@ import PackOverview from './PackOverview.jsx';
 import { PACK_MOTION } from './pack-motion.js';
 import RecentPacks from './RecentPacks.jsx';
 import PackArt from './PackArt.jsx';
-import PackExpansionOptions from './PackExpansionOptions.jsx';
+import SetPicker from '../components/SetPicker.jsx';
+import { packIcon, packOptions } from './pack-options.js';
 import RecordCardDetails from './RecordCardDetails.jsx';
 import SelectedRecord from './SelectedRecord.jsx';
 import PendingPacks from './PendingPacks.jsx';
@@ -60,11 +61,12 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
   const api = usePacks();
   const { records, pending } = api;
   const expansions = useMemo(() => [...api.expansions].sort(comparePackExpansions), [api.expansions]);
-  const setNames = [...new Set(expansions.map(expansion => expansion.name))];
+  const choices = useMemo(() => [{ id: '', label: '全部扩展包' }, ...packOptions(expansions)], [expansions]);
   const [set, setSet] = useState('');
   const [selectedType, setType] = useState('');
   const availableTypes = Object.entries(PACK_TYPES).filter(([key]) => expansions.some(expansion => (!set || expansion.name === set) && expansion.defaultType === key));
   const type = availableTypes.some(([key]) => key === selectedType) ? selectedType : '';
+  const selectedPack = choices.find(option => option.item?.name === set && option.item.defaultType === type);
   const [range, setRange] = useState('all');
   const [source, setSource] = useState('');
   const [query, setQuery] = useState('');
@@ -166,10 +168,9 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
     <div className={`pack-layout ${isRecords ? '' : 'pack-layout-wide'}`}><div className="paper pack-main-paper">
       <div className="pack-filters"><div className="pack-expansion-filter">
         <span>扩展包</span>
-        <button type="button" className="pack-expansion-filter-trigger" aria-label="选择扩展包" aria-haspopup="dialog" onClick={() => setDialog({ kind: 'filter-expansion' })}>
-          <span>{set || '全部扩展包'}</span>
-          <Icon name="right" />
-        </button>
+        <SetPicker label="选择扩展包" options={choices} value={set ? selectedPack?.id : ''}
+          display={set ? { label: set, ...packIcon(set, selectedPack?.item.artName) } : undefined}
+          onChange={({ item }) => transitionFilteredContent(() => { setSet(item?.name || ''); setType(item?.defaultType || ''); })} />
       </div>
         <label><span>卡包类型</span><select value={type} onChange={event => transitionFilteredContent(() => setType(event.target.value))}><option value="">全部类型</option>{availableTypes.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
         <label><span>时间范围</span><select value={range} onChange={event => transitionFilteredContent(() => setRange(event.target.value))}><option value="all">全部时间</option><option value="today">今天</option><option value="week">最近 7 天</option><option value="month">最近 30 天</option></select></label>
@@ -188,14 +189,6 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
       <div className="pack-monitor-status"><span className={`monitor-dot ${monitor ? 'on' : ''}`} /><strong>{api.monitor.message.replace(/Hearthstone_(\d{4})_(\d{2})_(\d{2})_(\d{2})_(\d{2})_(\d{2})[\\/]Net\.log/, '$2/$3 $4:$5:$6')}</strong></div><p>日志增量识别，确认后加入记录。<br />待确认卡包会保留到重启之后。</p>
       <button className={`pack-queue-button ${pending.length ? 'has-pending' : ''}`} onClick={() => { setChecked(pending.map(event => event.id)); setDialog({ kind: 'queue' }); }}><PackArt set="" type="normal" className="pack-queue-art" /><span>待确认卡包</span><b>{pending.length}</b><Icon name="right" /></button>
     </section><PityPanel set={active?.set} type={active?.type} assetName={active?.artName} records={records} /><figure className="pack-sidebar-art" aria-hidden="true"><img src="/assets/ui-skin/pack-tavern-vignette.webp" alt="" loading="lazy" /></figure><section className="pack-sidebar-note"><h3>{isRecords ? '留住每一次惊喜' : isAnalysis ? '读懂这些数字' : '你的开包档案'}</h3><p>{isRecords ? '自动识别与手动录入汇入同一本记录。点击历史记录，可查看数量、来源和卡牌详情。' : '传说、史诗均合并各品质统计。筛选范围会同时作用于指标、图表和表格。'}</p></section></aside> : null}</div>
-    {dialog?.kind === 'filter-expansion' ? <Modal title="选择扩展包" className="pack-dialog pack-expansion-filter-dialog" onClose={() => setDialog(null)}>
-      <PackExpansionOptions
-        expansions={expansions}
-        selectedId={!set ? '' : expansions.find(item => item.name === set && item.defaultType === type)?.id}
-        onSelect={item => transitionFilteredContent(() => { setSet(item.name); setType(item.defaultType); setDialog(null); })}
-        onSelectAll={() => transitionFilteredContent(() => { setSet(''); setType(''); setDialog(null); })}
-      />
-    </Modal> : null}
     {dialog?.kind === 'recent' ? <RecentPacks records={api.recentRecords.filter(record => (!set || record.set === set) && (!type || record.type === type))} cards={cards} onClose={() => setDialog(null)} /> : null}
     {dialog?.kind === 'cycle' ? <Modal title="合并区间明细" className="pack-dialog pack-cycle-dialog" onClose={() => setDialog(null)}><div className="pack-section-heading"><h3>{dialog.cycle.set} · {PACK_TYPES[dialog.cycle.type]}</h3><span className={`cycle-state ${dialog.cycle.closed ? 'closed' : 'open'}`}>{dialog.cycle.closed ? '已结束' : '合并中'}</span></div><p className="pack-muted">{dialog.cycle.start.replace('T', ' ')} 至 {dialog.cycle.date.replace('T', ' ')} · {dialog.cycle.count} 包 · {dialog.cycle.records.length} 次录入</p><HistoryTable recordActions={recordActions} catalog={cards} records={dialog.cycle.records} onSelect={() => {}} fillRows animatePages rowHeight={58} onDetails={record => setDialog({ kind: 'details', record, returnToCycle: dialog.cycle })} /><div className="dialog-actions"><button className="gold-button" onClick={() => setDialog(null)}>完成</button></div></Modal> : null}
     {dialog?.kind === 'expansions' ? <ExpansionManager expansions={expansions} records={records} onSave={saveExpansion} onClose={() => setDialog(null)} /> : null}
@@ -210,9 +203,9 @@ export default function Packs({ view, cards, onNavigate, onNotice }) {
 }
 
 function RecordForm({ expansions, record, defaultSet, defaultType, onClose, onSave }) {
-  const setNames = [...new Set(expansions.map(expansion => expansion.name))];
-  const [set, setSet] = useState(record?.set || defaultSet || setNames[0]);
-  const [type, setType] = useState(record?.type || defaultType || expansions.find(expansion => expansion.name === (defaultSet || setNames[0]))?.defaultType || 'normal');
+  const setChoices = useMemo(() => packOptions(expansions, true), [expansions]);
+  const [set, setSet] = useState(record?.set || defaultSet || expansions[0]?.name);
+  const [type, setType] = useState(record?.type || defaultType || expansions.find(expansion => expansion.name === set)?.defaultType || 'normal');
   const [date, setDate] = useState(record?.date || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('');
   const [count, setCount] = useState(record?.count || 1);
@@ -230,7 +223,13 @@ function RecordForm({ expansions, record, defaultSet, defaultType, onClose, onSa
     catch (error) { setSaveError(error.message); } finally { setSaving(false); }
   }
 
-  return <Modal title={record ? '编辑开包记录' : '新增开包记录'} className="pack-dialog" onClose={onClose}><form onSubmit={submit}><p className="pack-muted">录入后保存到本机数据库，统计和保底同步更新。</p><div className="pack-form-grid"><label className="pack-form-label">扩展包<select value={set} onChange={event => { const name = event.target.value; setSet(name); setType(expansions.find(expansion => expansion.name === name)?.defaultType || 'normal'); if (!record) setQualities({}); }}>{setNames.map(name => <option key={name}>{name}</option>)}</select></label><label className="pack-form-label">卡包类型<select value={type} onChange={event => setType(event.target.value)}>{availableTypes.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label><label className="pack-form-label">开包时间<input required step="1" type="datetime-local" value={date} onChange={event => setDate(event.target.value)} /></label><label className="pack-form-label">卡包数量<input type="number" required min="1" max="9999" value={count} onChange={event => setCount(event.target.value)} /></label></div><h3>出货数量 <small>按卡牌品质分别填写</small></h3><div className="pack-quality-inputs">{editableFields.map(([key, name]) => <label className="pack-form-label" key={key}><span><QualitySymbol quality={key} />{name}</span><input type="number" min="0" max="49995" step="1" value={qualities[key] || 0} onChange={event => setQualities(previous => ({ ...previous, [key]: Number(event.target.value) }))} /></label>)}</div><p className={`pack-form-total ${invalid ? 'invalid' : ''}`} role="status">{invalid ? '品质数量之和不能超过每包 5 张。' : `共 ${Number(count) * 5} 张卡牌 · ${type === 'normal' ? '普通卡' : '金色普通卡'}自动补足 ${Math.max(0, Number(count) * 5 - special)} 张`}</p><label className="pack-form-label">备注（选填）<input maxLength={150} value={note} onChange={event => setNote(event.target.value)} placeholder="例如：预购卡包、活动奖励" /></label>{saveError ? <p className="error-message" role="alert">{saveError}</p> : null}<div className="dialog-actions"><button type="button" className="simple-button" onClick={onClose}>取消</button><button className="gold-button" disabled={invalid || saving}>{saving ? "保存中…" : "保存记录"}</button></div></form></Modal>;
+  return <Modal title={record ? '编辑开包记录' : '新增开包记录'} className="pack-dialog" onClose={onClose}><form onSubmit={submit}><p className="pack-muted">录入后保存到本机数据库，统计和保底同步更新。</p><div className="pack-form-grid"><label className="pack-form-label">扩展包<SetPicker label="扩展包" options={setChoices} value={set}
+      onChange={({ item }) => {
+        if (item.name === set) return;
+        setSet(item.name);
+        setType(item.defaultType);
+        if (!record) setQualities({});
+      }} /></label><label className="pack-form-label">卡包类型<select value={type} onChange={event => setType(event.target.value)}>{availableTypes.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label><label className="pack-form-label">开包时间<input required step="1" type="datetime-local" value={date} onChange={event => setDate(event.target.value)} /></label><label className="pack-form-label">卡包数量<input type="number" required min="1" max="9999" value={count} onChange={event => setCount(event.target.value)} /></label></div><h3>出货数量 <small>按卡牌品质分别填写</small></h3><div className="pack-quality-inputs">{editableFields.map(([key, name]) => <label className="pack-form-label" key={key}><span><QualitySymbol quality={key} />{name}</span><input type="number" min="0" max="49995" step="1" value={qualities[key] || 0} onChange={event => setQualities(previous => ({ ...previous, [key]: Number(event.target.value) }))} /></label>)}</div><p className={`pack-form-total ${invalid ? 'invalid' : ''}`} role="status">{invalid ? '品质数量之和不能超过每包 5 张。' : `共 ${Number(count) * 5} 张卡牌 · ${type === 'normal' ? '普通卡' : '金色普通卡'}自动补足 ${Math.max(0, Number(count) * 5 - special)} 张`}</p><label className="pack-form-label">备注（选填）<input maxLength={150} value={note} onChange={event => setNote(event.target.value)} placeholder="例如：预购卡包、活动奖励" /></label>{saveError ? <p className="error-message" role="alert">{saveError}</p> : null}<div className="dialog-actions"><button type="button" className="simple-button" onClick={onClose}>取消</button><button className="gold-button" disabled={invalid || saving}>{saving ? "保存中…" : "保存记录"}</button></div></form></Modal>;
 }
 
 

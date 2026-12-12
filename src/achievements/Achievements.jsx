@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import SetPicker from '../components/SetPicker.jsx';
+import { setOptions } from '../collection/set-options.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import UnavailableState from '../components/UnavailableState.jsx';
@@ -92,7 +94,8 @@ export default function Achievements({ cards, hasCollection, loading, error, onR
   return <section className="ac-workspace" aria-label="成就进度">
     <div className="ac-scroll" ref={scrollRef}><div className="ac-inner">
       <div className="ac-tabs" role="group" aria-label="奖励分类">{CATEGORIES.map(([key, label]) => <button key={key} aria-pressed={category === key} onClick={() => changeFilters(previous => ({ ...previous, category: key, set: '' }))}>{label}<span>{key === 'all' ? rows.length : rows.filter(({ entry }) => entry.category === key).length}</span></button>)}</div>
-      <div className="ac-filters"><label>版本<select aria-label="按所属版本筛选" value={set} onChange={event => changeFilters(previous => ({ ...previous, set: event.target.value }))}><option value="">全部版本</option>{sets.map(key => <option key={key} value={key}>{SET_NAMES[key] || key}</option>)}</select></label>
+      <div className="ac-filters"><label>版本<SetPicker label="按所属版本筛选" value={set} options={setOptions(sets, '全部版本')}
+          onChange={({ id }) => changeFilters(previous => ({ ...previous, set: id }))} /></label>
         <label>拥有状态<select aria-label="按拥有状态筛选" value={status} onChange={event => changeFilters(previous => ({ ...previous, status: event.target.value }))}><option value="all">全部</option><option value="missing">未拥有</option><option value="owned">已拥有</option></select></label>
         <span className="ac-result-count" role="status">{resultCount} 种奖励</span>
       </div>

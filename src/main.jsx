@@ -7,6 +7,7 @@ import './collection-footer.css';
 import './collection/page-turn.css';
 import './ui-skin.css';
 import './motion.css';
+import './components/set-picker.css';
 
 createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
 
