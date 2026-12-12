@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateDeckVariants } from '../src/decks/model.js';
+import { allocateDeckVariants, deckClipboardText } from '../src/decks/model.js';
 import { decodeDeck, encodeDeck, deckStats, parseDeckFile, addDeckCard, eligibleForDeck, deckEntryVariants, removeDeckCard, deckCollectionCards, deckClass, RENATHAL_DBF_ID, RAFAM_DBF_ID, ETC_DBF_ID, GARONA_DBF_ID, addSideboardCard } from '../src/decks/model.js';
 test('included cards inherit their owner finish on addition and collection refresh without inventory shortages', () => {
  const garona = {dbfId:GARONA_DBF_ID,name:'半兽人迦罗娜',cardClass:'ROGUE',rarity:'LEGENDARY',counts:[0,1,0,0],displayQuality:'golden'};
@@ -20,6 +20,16 @@ test('deck codes round trip all count groups and shared text names', () => {
  const deck = {name:'测试法师',hero:637,format:1,entries:[{id:100,count:1},{id:200,count:2},{id:300,count:3}]};
  const decoded = decodeDeck(`### ${deck.name}\n${encodeDeck(deck)}\n# 分享`);
  assert.deepEqual(decoded,deck);
+});
+test('clipboard text carries the current deck name above the unchanged code', () => {
+ const deck = {name:'旧名称',hero:637,format:2,entries:[{id:100,count:2}]};
+ const code = encodeDeck(deck);
+ const name = '冰法 #2';
+ const text = deckClipboardText(name, code);
+ assert.equal(text, `### ${name}\n${code}`);
+ assert.deepEqual(decodeDeck(text), {...deck, name});
+ assert.equal(deckClipboardText(' 冰法\r\n#2 ', code), text);
+ assert.equal(deckClipboardText('  ', code), code);
 });
 test('reject damaged codes and preserve official sideboard records', () => {
  assert.throws(() => decodeDeck('hello'));

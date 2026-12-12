@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import ClassEmblem from '../components/ClassEmblem.jsx';
-import { allocateDeckVariants, deckClass, deckStats, encodeDeck, FORMATS, HERO_ART } from './model.js';
+import { allocateDeckVariants, deckClass, deckClipboardText, deckStats, encodeDeck, FORMATS, HERO_ART } from './model.js';
 import Icon from '../components/Icon.jsx';
 import UnavailableState from '../components/UnavailableState.jsx';
 import PackSymbol from '../packs/PackSymbol.jsx';
@@ -181,7 +181,7 @@ export default function Decks({ cards, cardReferences = [], loading, collectionE
   async function copyCode(deck) {
     try {
       const code = deck.code || encodeDeck(deck);
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(deckClipboardText(deck.name, code));
       if (!deck.code) {
         const saved = await controller.saveCode(deck, code);
         onNotice(saved ? '卡组代码已复制并保存。' : '卡组代码已复制，但保存失败。');

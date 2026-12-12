@@ -224,6 +224,11 @@ export function parseDeckFile(text, cards) {
     return { name: deck.name.trim(), hero, format, entries: entries.map(({id, count, variants}) => ({ id, count, ...(variants ? { variants: { ...variants } } : {}) })), ...(sideboards.length ? { sideboards } : {}) };
   });
 }
+/** Format the current name and raw deck code for clipboard sharing. */
+export function deckClipboardText(name, code) {
+  const title = name?.replace(/[\r\n]+/g, ' ').trim();
+  return title ? `### ${title}\n${code}` : code;
+}
 export function decodeDeck(text) {
   // Shared deck text often contains Hearthstone log timestamps, localized
   // headings, Deck IDs, and the code on the same line. Find the actual
