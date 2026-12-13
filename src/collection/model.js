@@ -118,6 +118,7 @@ export function validateImport(raw) {
   if (!ownedTypes) throw new Error('文件中没有已拥有卡牌，现有收藏已保留。');
   return { types: entries.length, ownedTypes, copies };
 }
+/** Restore saved collection filters, opening the collection on Standard unless a set or Wild scope was remembered. */
 export function loadFilters() {
   try {
     const raw = JSON.parse(localStorage.getItem(PREFERENCE_KEY) || '{}');
@@ -127,11 +128,12 @@ export function loadFilters() {
       filters.set = '';
     }
     if (!['', '@standard', '@wild'].includes(filters.format)) filters.format = '';
+    if (!filters.set && !filters.format) filters.format = '@standard';
     if (!['', ...CLASSES.map(([key]) => key)].includes(filters.class)) filters.class = '';
     if (!['', ...QUALITIES.map(([key]) => key)].includes(filters.quality)) filters.quality = '';
     if (!['', 'owned', 'missing', 'incomplete'].includes(filters.ownership)) filters.ownership = '';
     if (!['1', '2'].includes(filters.threshold)) filters.threshold = '1';
     return filters;
-  } catch { return { ...DEFAULT_FILTERS }; }
+  } catch { return { ...DEFAULT_FILTERS, format: '@standard' }; }
 }
 

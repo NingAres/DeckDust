@@ -5,7 +5,7 @@ import Icon from './Icon.jsx';
 const book = '/assets/native-ui/extracted/set-book-emblem.png';
 
 /** Display the official set watermark, falling back to the collection book. */
-function SetIcon({ set }) {
+export function SetIcon({ set }) {
   const icon = SET_ICONS.has(set) ? `/assets/native-ui/set-icons/${set}.svg` : null;
   return <img className={icon ? 'set-mark' : 'set-mark set-cover'} src={icon || book}
     alt="" draggable="false" onError={event => { if (event.target.getAttribute('src') !== book) event.target.src = book; }} />;
@@ -27,14 +27,19 @@ function positionList(list, trigger, getMenuTop) {
   list.style.top = `${Math.max(8, upward ? box.top - list.offsetHeight - 5 : box.bottom + 5)}px`;
 }
 
-/** Choose a card set. The collection grid supplies its own upper boundary. */
-export default function SetPicker({ label, options, value, onChange, getMenuTop }) {
+/**
+ * Choose a card set. The collection grid supplies its own upper boundary.
+ * `hideResetIcon` drops the leading artwork from the reset option, which has no set.
+ */
+export default function SetPicker({ label, options, value, onChange, getMenuTop, hideResetIcon }) {
   const id = useId();
   const trigger = useRef(null);
   const list = useRef(null);
   const [open, setOpen] = useState(false);
   const selected = options.find(item => item.id === value) || options[0];
   const caption = selected.label;
+  /** The reset option carries no set, so its fallback artwork can be omitted on request. */
+  const showIcon = item => Boolean(item.set) || !hideResetIcon;
 
   /** Move focus within the list without scrolling the underlying app. */
   function focusOption(index) {
@@ -101,7 +106,7 @@ export default function SetPicker({ label, options, value, onChange, getMenuTop 
     <button type="button" ref={trigger} className="set-trigger" aria-label={label} aria-description={caption} title={caption}
       aria-haspopup="listbox" aria-expanded={open} aria-controls={id} popoverTarget={id} disabled={!options.length}
       onKeyDown={event => { if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); list.current.showPopover(); } }}>
-      <SetIcon set={selected.set} /><span>{caption}</span><Icon name="right" />
+      {showIcon(selected) ? <SetIcon set={selected.set} /> : null}<span>{caption}</span><Icon name="right" />
     </button>
     <span id={id} ref={list} popover="auto" onToggle={toggle} className={getMenuTop ? 'set-menu set-book' : 'set-menu set-paper'} role="listbox" aria-label={label}
       onKeyDown={navigate} onClick={event => event.preventDefault()}>
@@ -109,7 +114,7 @@ export default function SetPicker({ label, options, value, onChange, getMenuTop 
         {item.group && item.group !== options[index - 1]?.group ? <span className="set-heading" role="presentation">{item.group}</span> : null}
         <span role="option" tabIndex={-1} data-index={index} className="set-choice" aria-selected={item === selected}
           title={item.label} aria-label={item.label} onClick={() => choose(item)}>
-          <SetIcon set={item.set} />
+          {showIcon(item) ? <SetIcon set={item.set} /> : null}
           <span>{getMenuTop && item.short || item.label}</span>
         </span>
       </Fragment>)}
