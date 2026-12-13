@@ -39,7 +39,7 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
         <div className="cs-scope" role="group" aria-label="模式范围">
           {[['all', '全部模式'], ['standard', '标准模式'], ['wild', '狂野模式']].map(([key, label]) => <button key={key} aria-pressed={scope === key} onClick={() => update({ scope: key, selected: 'all' })}>{label}</button>)}
         </div>
-        <label className="cs-set-filter"><span>扩展包</span><SetPicker label="扩展包" value={effectiveSelected}
+        <label className="cs-set-filter"><span>扩展包</span><SetPicker label="扩展包" value={effectiveSelected} resetIcon="none"
           options={setOptions(sets.map(set => set.id), '全部扩展包', 'all')} onChange={({ id }) => update({ selected: id })} /></label>
         <span className="cs-filter-hint">{selectedSets.length} 个卡牌系列 · 按真实收藏统计</span>
       </div>

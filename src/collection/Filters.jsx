@@ -39,7 +39,7 @@ export default function Filters({ filters, sets, onChange, onMore }) {
   const advanced = ['format', 'quality', 'ownership', 'threshold', 'type', 'sort'].some(key => filters[key] !== DEFAULT_FILTERS[key]);
   return <footer className="filters-bottom">
       <div className="expansion-control">
-        <SetPicker label="扩展包筛选" getMenuTop={collectionMenuTop} hideResetIcon options={setOptions(sets, '所有扩展包', '', true)}
+        <SetPicker label="扩展包筛选" getMenuTop={collectionMenuTop} resetIcon="space" options={setOptions(sets, '所有扩展包', '', true)}
           value={filters.set || filters.format} onChange={({ id }) => onChange(collectionSelection(id, filters.format))} />
       </div>
       <div className="mana-row" role="group" aria-label="法力值筛选">
