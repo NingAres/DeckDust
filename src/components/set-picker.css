@@ -92,7 +92,19 @@
   box-shadow: inset 0 0 0 1px #35251b, inset 0 0 7px 1px #39210ba1, 0 1px 2px #160c07b3;
   text-shadow: 0 1px #ffefd862;
 }
-.expansion-control .set-trigger { height: 100%; font: 650 13px var(--font-ui); }
+/* Collapsed field and open menu share one wood face so the closed bar matches its panel. */
+.expansion-control .set-trigger, .set-book {
+  --set-face: #25170c url('/assets/ui-skin/wood-rail.png') center / cover;
+}
+.expansion-control .set-trigger {
+  height: 100%;
+  font: 650 13px var(--font-ui);
+  color: #fff0cd;
+  background: var(--set-face);
+  background-blend-mode: normal;
+  text-shadow: 0 1px 2px #170a03;
+}
+.expansion-control .set-trigger .set-mark { filter: brightness(0) invert(95%) sepia(26%); }
 @media (max-width: 600px) {
   .expansion-control .set-trigger { gap: 4px; font-size: 12px; padding-inline: 5px; }
 }
@@ -101,7 +113,7 @@
   padding: 7px 9px;
   border: 3px ridge #754b28;
   border-radius: 6px;
-  background: #25170c url('/assets/ui-skin/wood-rail.png') center / cover;
+  background: var(--set-face);
   box-shadow: inset 0 0 8px 4px #080400, 0 6px 22px #140a04ac;
   scrollbar-color: #ad8751 #25170c;
   font: 600 20px/1.2 KaiTi, STKaiti, 'Kaiti SC', serif;
