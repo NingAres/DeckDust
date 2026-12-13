@@ -23,11 +23,23 @@ export function ClassSelector({ value, onChange, allowedClasses }) {
   </div></div>;
 }
 
+/**
+ * Keep the first card visible above the footer menu. During loading or empty
+ * results the midpoint of the two-row grid stands in for the first card edge.
+ */
+function collectionMenuTop(trigger) {
+  const page = trigger.closest('#collection-view').querySelector('.collection-page');
+  const face = page?.querySelector('.cards:not(.page-fade) > .card:first-child .collection-card-face');
+  if (face) return face.getBoundingClientRect().bottom;
+  const bounds = page?.getBoundingClientRect();
+  return bounds ? bounds.top + bounds.height / 2 : undefined;
+}
+
 export default function Filters({ filters, sets, onChange, onMore }) {
   const advanced = ['format', 'quality', 'ownership', 'threshold', 'type', 'sort'].some(key => filters[key] !== DEFAULT_FILTERS[key]);
   return <footer className="filters-bottom">
       <div className="expansion-control">
-        <SetPicker label="扩展包筛选" options={setOptions(sets, '所有扩展包', '', true)}
+        <SetPicker label="扩展包筛选" getMenuTop={collectionMenuTop} options={setOptions(sets, '所有扩展包', '', true)}
           value={filters.set || filters.format} onChange={({ id }) => onChange(collectionSelection(id, filters.format))} />
       </div>
       <div className="mana-row" role="group" aria-label="法力值筛选">

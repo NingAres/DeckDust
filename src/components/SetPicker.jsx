@@ -1,42 +1,40 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { SET_ICONS } from '../collection/set-options.js';
-import { useWheelStep } from './WheelSelect.jsx';
 import Icon from './Icon.jsx';
 
 const book = '/assets/native-ui/extracted/set-book-emblem.png';
 
-/** Display the official set watermark, or the original pack/book for non-set entries. */
-export function SetIcon({ set, fallback }) {
+/** Display the official set watermark, falling back to the collection book. */
+function SetIcon({ set }) {
   const icon = SET_ICONS.has(set) ? `/assets/native-ui/set-icons/${set}.svg` : null;
-  return <img className={icon ? 'set-mark' : 'set-mark set-cover'} src={icon || fallback || book}
+  return <img className={icon ? 'set-mark' : 'set-mark set-cover'} src={icon || book}
     alt="" draggable="false" onError={event => { if (event.target.getAttribute('src') !== book) event.target.src = book; }} />;
 }
 
-/** Anchor the top-layer list to its trigger, even inside a scrolling panel or modal. */
-function positionList(list, trigger) {
+/**
+ * The collection footer opens towards the first card. Inline filters use a
+ * shorter list below their field, flipping above only when space is tight.
+ */
+function positionList(list, trigger, getMenuTop) {
   const box = trigger.getBoundingClientRect();
   const above = box.top - 14, below = window.innerHeight - box.bottom - 14;
-  const upward = below < Math.min(520, list.scrollHeight) && above > below;
-  list.style.maxHeight = `${Math.max(100, upward ? above : below)}px`;
+  const upward = Boolean(getMenuTop) || (below < Math.min(280, list.scrollHeight) && above > below);
+  const limit = getMenuTop ? box.top - 5 - (getMenuTop(trigger) ?? window.innerHeight / 2) : 280;
+  const height = Math.max(100, Math.min(limit, upward ? above : below));
+  list.classList.toggle('set-menu-compact', Boolean(getMenuTop) && height < 370);
+  list.style.maxHeight = `${height}px`;
   list.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - list.offsetWidth - 8))}px`;
   list.style.top = `${Math.max(8, upward ? box.top - list.offsetHeight - 5 : box.bottom + 5)}px`;
 }
 
-/** A single-choice set list. Option IDs stay opaque so pack variants can share a watermark. */
-export default function SetPicker({ label, options, value, onChange, placeholder = '请选择卡包', display, wheel = false }) {
+/** Choose a card set. The collection grid supplies its own upper boundary. */
+export default function SetPicker({ label, options, value, onChange, getMenuTop }) {
   const id = useId();
   const trigger = useRef(null);
   const list = useRef(null);
   const [open, setOpen] = useState(false);
-  const selected = options.find(item => item.id === value);
-  const current = display || selected || { label: placeholder };
-  const caption = [current.label, current.detail].filter(Boolean).join(' · ');
-
-  useWheelStep(trigger, wheel && !open && (step => {
-    const next = options[options.indexOf(selected) + step];
-    if (next) onChange(next);
-    return Boolean(next);
-  }));
+  const selected = options.find(item => item.id === value) || options[0];
+  const caption = selected.label;
 
   /** Move focus within the list without scrolling the underlying app. */
   function focusOption(index) {
@@ -69,7 +67,7 @@ export default function SetPicker({ label, options, value, onChange, placeholder
     const visible = menu.matches(':popover-open');
     setOpen(visible);
     if (!visible) return;
-    positionList(menu, trigger.current);
+    positionList(menu, trigger.current, getMenuTop);
     menu.scrollTop = 0;
     focusOption(Math.max(0, options.indexOf(selected)));
   }
@@ -103,16 +101,16 @@ export default function SetPicker({ label, options, value, onChange, placeholder
     <button type="button" ref={trigger} className="set-trigger" aria-label={label} aria-description={caption} title={caption}
       aria-haspopup="listbox" aria-expanded={open} aria-controls={id} popoverTarget={id} disabled={!options.length}
       onKeyDown={event => { if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); list.current.showPopover(); } }}>
-      <SetIcon {...current} /><span>{caption}</span><Icon name="right" />
+      <SetIcon set={selected.set} /><span>{caption}</span><Icon name="right" />
     </button>
-    <span id={id} ref={list} popover="auto" onToggle={toggle} className="set-menu" role="listbox" aria-label={label}
+    <span id={id} ref={list} popover="auto" onToggle={toggle} className={getMenuTop ? 'set-menu set-book' : 'set-menu set-paper'} role="listbox" aria-label={label}
       onKeyDown={navigate} onClick={event => event.preventDefault()}>
       {options.map((item, index) => <Fragment key={item.id}>
         {item.group && item.group !== options[index - 1]?.group ? <span className="set-heading" role="presentation">{item.group}</span> : null}
         <span role="option" tabIndex={-1} data-index={index} className="set-choice" aria-selected={item === selected}
-          title={item.label} aria-label={[item.label, item.detail].filter(Boolean).join(' · ')} onClick={() => choose(item)}>
-          <SetIcon {...item} />
-          <span>{item.short || item.label}{item.detail && <small>{item.detail}</small>}</span>
+          title={item.label} aria-label={item.label} onClick={() => choose(item)}>
+          <SetIcon set={item.set} />
+          <span>{getMenuTop && item.short || item.label}</span>
         </span>
       </Fragment>)}
     </span>

@@ -4,20 +4,20 @@ import { SET_RELEASE_ORDER, STANDARD_SET_IDS, matchesSetScope } from './set-orde
 const groups = ['', '标准系列', '狂野系列', '其他系列'];
 const shortNames = { BE: '黑暗帝国', TIME_TRAVEL: '时间流' };
 export const SET_ICONS = new Set([...SET_RELEASE_ORDER, 'STANDARD', 'WILD']);
-export const FORMATS = [
+const FORMATS = [
   { id: '@standard', set: 'STANDARD', label: '标准卡牌' },
   { id: '@wild', set: 'WILD', label: '狂野卡牌' },
 ];
 
 /** Group known expansions using the same rotation as the collection filters. */
-export function setGroup(set) {
+function setGroup(set) {
   if (set === 'STANDARD' || set === 'WILD') return '';
   if (STANDARD_SET_IDS.has(set)) return '标准系列';
   return matchesSetScope(set, '@wild') ? '狂野系列' : '其他系列';
 }
 
 /** Keep release order within each group, including evergreen sets such as Core. */
-export function bySetGroup(a, b) {
+function bySetGroup(a, b) {
   return groups.indexOf(a.group) - groups.indexOf(b.group);
 }
 

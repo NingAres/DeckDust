@@ -2,6 +2,8 @@
 
 修改本项目之前，阅读 `DEVELOPMENT.md`；涉及功能规则时，同时阅读 `PROJECT_REQUIREMENTS.md`。涉及 Neon 连接、备份、同步、凭据或恢复时，必须遵守根目录 `CLOUD_BACKUP.md`，按需查看 `CLOUD_OPERATIONS.md`。`PROJECT_REQUIREMENTS.md` 的“历史实现状态”用于追溯，当前交付规则以 `DEVELOPMENT.md` 为准。
 
+炉石版本更新、赛季更替、标准轮换或新增扩展包、迷你系列、职业时，可参考 [赛季与扩展包更新指南](docs/season-update.md)，按本次变更核对卡库、版本选择、卡包管理与保底、插图、收藏、套牌和成就，并逐项验收。
+
 ## 素材统一存放（2026-10-27 用户确认）
 
 - 所有随应用交付的静态素材统一存放在项目根目录 `assets/`，包括新增、下载、生成和迁移的图片、SVG、图标、字体与纹理。
