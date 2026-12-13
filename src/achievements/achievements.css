@@ -28,7 +28,9 @@
 .ac-expansion-paired { grid-column: auto; }
 .ac-expansion-paired .ac-rewards { grid-template-columns: minmax(0, 1fr); }
 .ac-expansion-heading { display: flex; align-items: center; gap: 12px; min-height: 42px; margin: -1px 0 2px; }
-.ac-expansion-heading h2 { margin: 0; padding: 8px 14px; border-left: 3px solid #bd9553; border-radius: 0 0 4px 0; background: #72512e; color: #fff0ce; font-size: 16px; line-height: 1.5; }
+.ac-expansion-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border-left: 3px solid #bd9553; border-radius: 0 0 4px 0; background: #72512e; color: #fff0ce; font-size: 16px; line-height: 1.5; }
+/* Invert the shared set watermark for the dark version label. */
+.ac-expansion-heading .set-mark { width: 22px; height: 22px; filter: brightness(0) invert(95%) sepia(26%); }
 .ac-expansion-heading > span { margin-left: auto; padding-right: 3px; color: var(--ac-muted); font-size: 12px; }
 .ac-rewards { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
 .ac-row {
