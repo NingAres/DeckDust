@@ -85,10 +85,9 @@
 
 /* Only the collection book uses the game's carved frame and blue highlight. */
 .expansion-control .set-trigger, .set-book .set-choice {
-  --set-choice-face: #bcbbc2;
   border: 2px ridge #9b7946;
   color: #362717;
-  background: var(--set-choice-face) url('/assets/ui-skin/parchment-wrinkle.png') center / cover;
+  background: #f2e6d9 url('/assets/ui-skin/parchment-wrinkle.png') center / cover;
   background-blend-mode: multiply;
   box-shadow: inset 0 0 0 1px #35251b, inset 0 0 7px 1px #39210ba1, 0 1px 2px #160c07b3;
   text-shadow: 0 1px #ffefd862;
@@ -123,6 +122,7 @@
   padding: 5px 10px;
   gap: 14px;
   border: 4px ridge #664925;
+  background-color: #bcbbc2;
   box-shadow: inset 0 0 0 2px #3a2e24, inset 0 0 10px 4px #27180cd4, 0 1px 3px 1px #0d0805;
 }
 .set-book .set-choice:nth-child(even) { background-position: bottom; }
