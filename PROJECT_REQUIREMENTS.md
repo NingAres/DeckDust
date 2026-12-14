@@ -6,6 +6,8 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 
 ## Collection
 
+- `POST /api/collection/sync` uses the saved HSReplay session. The backend requests the collection directly, ignoring system and environment proxies from the first request, without a proxy retry. Existing local snapshot fallback is reported as `syncFallback`, not a fresh remote sync.
+
 - Collection ownership is keyed by DBF ID. The first four quantity slots represent normal, golden, diamond and signature cards; preserve additional imported slots.
 - By default, missing-card checks combine the first four variants. When a quality is selected, compare only that quality.
 - Distinguish thresholds for fewer than one copy, fewer than two copies and incomplete deck construction.

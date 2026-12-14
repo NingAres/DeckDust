@@ -76,30 +76,32 @@ class CollectionImportTests(unittest.TestCase):
     def test_failed_remote_auth_preserves_existing_collection(self):
         self.store.replace(self.first, 'first.json')
         previous = self.store.read()
-        with patch('urllib.request.urlopen', side_effect=urllib.error.HTTPError('test', 403, 'Forbidden', {}, None)):
+        with patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.HTTPError('test', 403, 'Forbidden', {}, None)):
             with self.assertRaisesRegex(ValueError, '登录已失效'):
                 self.store.sync_hsreplay('12345', 5, 'sessionid=example')
         self.assertEqual(self.store.read(), previous)
 
-    def test_proxy_transport_failure_retries_with_a_direct_connection(self):
-        direct = Mock()
-        direct.open.return_value = FakeResponse(
-            json.dumps({'collection': {'7': [2, 0, 0, 0]}}).encode('utf-8'))
-        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('proxy unavailable')), \
-                patch('urllib.request.build_opener', return_value=direct) as build:
+    def test_sync_ignores_configured_proxy_from_first_request(self):
+        response = FakeResponse(json.dumps({'collection': {'7': [2, 0, 0, 0]}}).encode())
+        with patch('urllib.request.getproxies', return_value={'https': 'http://proxy.invalid:8080'}), \
+                patch('urllib.request.proxy_bypass', return_value=False), \
+                patch('urllib.request._opener', None), \
+                patch('urllib.request.HTTPSHandler.do_open', return_value=response) as send:
+            response.code, response.msg, response.info = 200, 'OK', dict
             result = self.store.sync_hsreplay('12345', 5, 'sessionid=example')
-        build.assert_called_once()
+        send.assert_called_once()
+        request = send.call_args.args[1]
+        self.assertEqual(request.host, 'hsreplay.net')
+        self.assertEqual(request.timeout, 30)
         self.assertEqual(result['collection']['7'], [2, 0, 0, 0])
 
     def test_unreachable_host_keeps_existing_collection(self):
         self.store.replace(self.first, 'first.json')
         previous = self.store.read()
-        direct = Mock()
-        direct.open.side_effect = urllib.error.URLError('direct unavailable')
-        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('proxy unavailable')), \
-                patch('urllib.request.build_opener', return_value=direct):
+        with patch('urllib.request.OpenerDirector.open', side_effect=urllib.error.URLError('unavailable')) as send:
             with self.assertRaisesRegex(ValueError, '无法连接'):
                 self.store.sync_hsreplay('12345', 5, 'sessionid=example')
+        send.assert_called_once()
         self.assertEqual(self.store.read(), previous)
 
     def test_catalog_does_not_count_cosmetics_or_classic_copies(self):

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15
+
+维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
+
+- [Fixed] HSReplay 收藏同步首次请求即直连，跳过环境与系统代理；连接失败不再重复请求。补充目标主机和失败次数回归检查（`collection_service.py:28`、`test_collection_service.py:76`、`PROJECT_REQUIREMENTS.md:9`）。
+- [Changed] 更新应用版本（`package.json:3`）。
+- [Added] 新增按功能、调用链和测试定位的源码索引（`docs/source-index.md:1`、`README.md:7`）。
+
 ## 2026-12-07
 
 - 待确认开包先判普通／金色类型，再判扩展、职业及标准／狂野；五张全为金色（允许其中出现异画）时优先金包，含普通品质则选择普通包。缺少对应类型时保留待选，避免全金包误归普通包。

@@ -26,28 +26,10 @@ HSREPLAY_SNAPSHOT_PREFIX = 'deck-dust-hsreplay-'
 
 
 def read_remote_collection(url: str, headers: dict) -> bytes:
-    """Read the collection JSON, retrying once without the ambient proxy.
-
-    The desktop app inherits HTTP(S)_PROXY from the user session. While that
-    local proxy is restarting, or its selected node cannot reach hsreplay.net,
-    every request fails with URLError even though a direct connection works.
-    """
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
-            return response.read(MAX_IMPORT_BYTES + 1)
-    except urllib.error.HTTPError:
-        raise
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
-        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        # urllib rewrites the Request when it routes through a proxy, so the
-        # direct attempt needs its own Request object.
-        try:
-            with direct.open(urllib.request.Request(url, headers=headers), timeout=30) as response:
-                return response.read(MAX_IMPORT_BYTES + 1)
-        except urllib.error.HTTPError:
-            raise
-        except (urllib.error.URLError, TimeoutError, OSError):
-            raise error from None
+    """Bypass system and environment proxies for HSReplay collection sync only."""
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with direct.open(urllib.request.Request(url, headers=headers), timeout=30) as response:
+        return response.read(MAX_IMPORT_BYTES + 1)
 
 
 def collection_record_directory(root: Path | None = None, data_dir: Path | None = None) -> Path:
