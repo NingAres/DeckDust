@@ -7,6 +7,7 @@
 - [Fixed] HSReplay 收藏同步首次请求即直连，跳过环境与系统代理；连接失败不再重复请求。补充目标主机和失败次数回归检查（`collection_service.py:28`、`test_collection_service.py:76`、`PROJECT_REQUIREMENTS.md:9`）。
 - [Changed] 更新应用版本（`package.json:3`）。
 - [Added] 新增 [Code Map](docs/code-map.md)，按功能、调用链和测试定位源码（`docs/code-map.md:1`、`README.md:7`）。
+- [Changed] 已用 `DeckDust.spec:4` 更新 Windows 正式包，核对内置收藏同步直连逻辑、卡库及 168 个网页文件。桌面程序随本地发布目录交付。
 
 ## 2026-12-07
 
