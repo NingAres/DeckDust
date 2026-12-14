@@ -1,4 +1,4 @@
-# Deck Dust 源码索引
+# Deck Dust Code Map
 
 维护者：OpenCode（GPT-6.3 Astra） · 2026-12-15
 

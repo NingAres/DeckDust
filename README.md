@@ -4,7 +4,7 @@
 
 当前维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
-[源码索引](docs/source-index.md) · [开发说明](DEVELOPMENT.md) · [功能规则](PROJECT_REQUIREMENTS.md)
+[Code Map](docs/code-map.md) · [开发说明](DEVELOPMENT.md) · [功能规则](PROJECT_REQUIREMENTS.md)
 
 Deck Dust 是一款面向 Windows 的《炉石传说》本地收藏、套牌构筑和开包记录工具。应用使用 React、Vite、Python 和 SQLite，将收藏与记录保存在本机，并提供可选的 HSReplay 同步和 Neon 备份。
 
