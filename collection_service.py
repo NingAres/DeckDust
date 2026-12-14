@@ -25,6 +25,31 @@ EXCLUDED_SETS = {'HERO_SKINS', 'PLACEHOLDER_202204', 'CORE_HIDDEN', 'VANILLA'}
 HSREPLAY_SNAPSHOT_PREFIX = 'deck-dust-hsreplay-'
 
 
+def read_remote_collection(url: str, headers: dict) -> bytes:
+    """Read the collection JSON, retrying once without the ambient proxy.
+
+    The desktop app inherits HTTP(S)_PROXY from the user session. While that
+    local proxy is restarting, or its selected node cannot reach hsreplay.net,
+    every request fails with URLError even though a direct connection works.
+    """
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
+            return response.read(MAX_IMPORT_BYTES + 1)
+    except urllib.error.HTTPError:
+        raise
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        # urllib rewrites the Request when it routes through a proxy, so the
+        # direct attempt needs its own Request object.
+        try:
+            with direct.open(urllib.request.Request(url, headers=headers), timeout=30) as response:
+                return response.read(MAX_IMPORT_BYTES + 1)
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise error from None
+
+
 def collection_record_directory(root: Path | None = None, data_dir: Path | None = None) -> Path:
     """Return persistent storage for collection history snapshots."""
     data_root = prepare_data_directory(data_dir)
@@ -223,13 +248,12 @@ class CollectionStore:
         if not cookie or '\n' in cookie or '\r' in cookie:
             raise ValueError('登录会话无效，请重新登录 HSReplay。')
         url = f'https://hsreplay.net/api/v1/collection/?region={region}&account_lo={account}&type=CONSTRUCTED'
-        request = urllib.request.Request(url, headers={
+        headers = {
             'User-Agent': user_agent or 'Mozilla/5.0 DeckDust/0.1', 'Referer': 'https://hsreplay.net/collection/mine/',
             'Cookie': cookie,
-        })
+        }
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                payload = response.read(MAX_IMPORT_BYTES + 1)
+            payload = read_remote_collection(url, headers)
             if len(payload) > MAX_IMPORT_BYTES:
                 raise ValueError('远端收藏数据超过 20 MB，请使用文件导入。')
             raw = json.loads(payload.decode('utf-8-sig'))
@@ -237,7 +261,7 @@ class CollectionStore:
             if error.code in (401, 403):
                 raise ValueError('HSReplay 登录已失效或拒绝访问，请重新登录。') from None
             raise ValueError(f'HSReplay 返回 HTTP {error.code}，现有收藏已保留。') from None
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError, OSError):
             raise ValueError('无法连接 HSReplay，现有收藏已保留，请稍后重试。') from None
         except (ValueError, UnicodeError):
             raise ValueError('HSReplay 没有返回有效的收藏 JSON，现有收藏已保留。') from None

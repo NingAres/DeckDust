@@ -10,6 +10,22 @@ from collection_service import CollectionStore, normalize_collection
 from local_server import AppHandler
 
 
+class FakeResponse:
+    """Minimal urlopen response stub for offline sync tests."""
+
+    def __init__(self, payload: bytes):
+        self.payload = payload
+
+    def read(self, size: int = -1) -> bytes:
+        return self.payload if size < 0 else self.payload[:size]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
 class CollectionImportTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -62,6 +78,27 @@ class CollectionImportTests(unittest.TestCase):
         previous = self.store.read()
         with patch('urllib.request.urlopen', side_effect=urllib.error.HTTPError('test', 403, 'Forbidden', {}, None)):
             with self.assertRaisesRegex(ValueError, '登录已失效'):
+                self.store.sync_hsreplay('12345', 5, 'sessionid=example')
+        self.assertEqual(self.store.read(), previous)
+
+    def test_proxy_transport_failure_retries_with_a_direct_connection(self):
+        direct = Mock()
+        direct.open.return_value = FakeResponse(
+            json.dumps({'collection': {'7': [2, 0, 0, 0]}}).encode('utf-8'))
+        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('proxy unavailable')), \
+                patch('urllib.request.build_opener', return_value=direct) as build:
+            result = self.store.sync_hsreplay('12345', 5, 'sessionid=example')
+        build.assert_called_once()
+        self.assertEqual(result['collection']['7'], [2, 0, 0, 0])
+
+    def test_unreachable_host_keeps_existing_collection(self):
+        self.store.replace(self.first, 'first.json')
+        previous = self.store.read()
+        direct = Mock()
+        direct.open.side_effect = urllib.error.URLError('direct unavailable')
+        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('proxy unavailable')), \
+                patch('urllib.request.build_opener', return_value=direct):
+            with self.assertRaisesRegex(ValueError, '无法连接'):
                 self.store.sync_hsreplay('12345', 5, 'sessionid=example')
         self.assertEqual(self.store.read(), previous)
 
