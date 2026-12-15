@@ -5,6 +5,7 @@ import UnavailableState from './components/UnavailableState.jsx';
 import useViewTransition from './useViewTransition.js';
 import CollectionGrid from './collection/CollectionGrid.jsx';
 import RefundPanel from './collection/RefundPanel.jsx';
+import { transitionPanel } from './collection/panelMotion.js';
 import MissingPanel from './collection/MissingPanel.jsx';
 import { refundKey, refundSelectionError } from './collection/refund.js';
 import Filters, { ClassSelector } from './collection/Filters.jsx';
@@ -195,8 +196,12 @@ export default function App() {
     } else updateFilters({ ownership: '' });
   }
   function toggleRefundPanel() {
-    if (missingOpen) cancelMissing();
-    setSidePanel(refundOpen ? null : 'refund');
+    if (refundOpen) closePanel();
+    else if (missingOpen) transitionPanel(() => { cancelMissing(); setSidePanel('refund'); });
+    else setSidePanel('refund');
+  }
+  function closePanel() {
+    transitionPanel(() => setSidePanel(null));
   }
   const showAchievementCollection = useCallback((entry, progress) => {
     setBuildingActive(false);
@@ -335,19 +340,19 @@ export default function App() {
       </div>
       {backgroundMenu && <RecordContextMenu title="我的收藏" subtitle={SET_NAMES[selectedSeries]}
         x={backgroundMenu.x} y={backgroundMenu.y} onClose={() => setBackgroundMenu(null)} actions={[
-          missingOpen ? { label: '取消展示缺卡', icon: 'search', run: cancelMissing } :
+          { label: refundOpen ? '取消预览' : '全额预分解', icon: 'collection', run: toggleRefundPanel },
+          missingOpen ? { label: '取消展示缺卡', icon: 'search', run: () => transitionPanel(cancelMissing) } :
           { label: '展示缺卡', icon: 'search', disabled: !selectedSeries,
             title: selectedSeries ? '查看该系列构筑数量未齐的卡牌' : '请先选择一个扩展包系列',
             run: () => showMissingCollection(missingFilters('all', selectedSeries),
               filters.ownership === 'incomplete' ? null : { filters, page: currentPage }) },
-          { label: refundOpen ? '取消预览' : '全额预分解', icon: 'collection', run: toggleRefundPanel },
         ]} />}
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
     </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}
       onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))} onClear={() => setRefundSelections([])}
-      onClose={() => setSidePanel(null)} onCard={selectCard} onAdd={addRefund} onNotice={setNotice} />
+      onClose={closePanel} onCard={selectCard} onAdd={addRefund} onNotice={setNotice} />
       : missingOpen ? <MissingPanel key={filters.set} set={filters.set} cards={result} quality={filters.quality}
-        onCard={selectCard} onClose={() => setSidePanel(null)} /> : null}</div>}
+        onCard={selectCard} onClose={closePanel} /> : null}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
     <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>

@@ -4,6 +4,7 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Changed] 收藏背景菜单置顶全额预分解；移除卡牌时其余行平滑补位，清空清单、取消预览、取消展示缺卡及关闭侧栏时衔接过渡（`src/App.jsx:199`、`src/collection/RefundPanel.jsx:13`、`src/collection/panelMotion.js:5`、`src/motion.css:2`）。
 - [Fixed] 收藏背景菜单改为展示或取消缺卡、打开或收起全额预分解，移除误加的全屏功能。预分解卡名左侧显示稀有度及品质，金卡使用构筑金边（`src/App.jsx:188`、`src/collection/RefundPanel.jsx:39`、`src/collection/refund.css:18`、`package.json:3`）。
 - [Fixed] 收藏统计与系列详情四项指标、缺卡查询和进度随品质切换，缺卡栏放大分组文字并按稀有度描边（`src/collection-stats/CollectionBreakdown.jsx:94`、`CollectionStats.jsx:48`、`model.js:13`、`src/App.jsx:149`、`src/collection/model.js:45`、`MissingPanel.jsx:24`、`missing.css:7`、`tests/collection-stats.test.js:12`）。
 - [Fixed] 普通卡面增加备用图源，收藏格与横版卡条在请求失败时互用插画（`local_server.py:110`、`src/collection/CardArt.jsx:35`、`src/decks/DeckStripArt.jsx:14`、`artwork.js:78`、`test_art_cache.py:12`、`docs/deck-strip-art.md:25`、`package.json:3`）。
