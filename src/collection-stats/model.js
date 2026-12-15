@@ -1,4 +1,4 @@
-import { SET_NAMES, ownedCount } from '../collection/model.js';
+import { DEFAULT_FILTERS, SET_NAMES, missingCopies, ownedCount } from '../collection/model.js';
 import { compareSetsByRelease, matchesSetScope, STANDARD_SET_IDS } from '../collection/set-order.js';
 
 export const RARITIES = [
@@ -8,7 +8,12 @@ export const RARITIES = [
   { key: 'epic', name: '史诗', color: '#8d5aa0' },
   { key: 'legendary', name: '传说', color: '#ba792a' },
 ];
-const TOTAL_KEYS = ['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature'];
+const TOTAL_KEYS = ['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature', 'missingCopies'];
+
+export function missingFilters(scope, selected) {
+  return { ...DEFAULT_FILTERS, ownership: 'incomplete', set: selected === 'all' ? '' : selected,
+    format: scope === 'all' ? '' : `@${scope}` };
+}
 
 // Input is the same unexpanded, collection-attached catalogue as My Collection.
 // Count a DBF identity once, regardless of quantities or owned finish variants.
@@ -29,6 +34,7 @@ export function buildCollectionSets(cards = []) {
     const diamond = ownedCount(counted, 'diamond') > 0;
     const signature = ownedCount(counted, 'signature') > 0;
     row.total++;
+    row.missingCopies += missingCopies(counted);
     row.any += Number(ownedCount(counted) > 0);
     row.normal += Number(normal);
     row.goldenOnly += Number(golden);

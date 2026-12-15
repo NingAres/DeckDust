@@ -88,7 +88,7 @@ function RarityDistribution({ rarities, quality }) {
 export default function CollectionBreakdown({ sets, title, quality, onQuality, showQualityControl = true, showGoldSegments, onShowGoldSegments, onShowMissing }) {
   const id = useId();
   const rarities = RARITIES.map((rarity, i) => ({ ...rarity,
-    ...Object.fromEntries(['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature'].map(key =>
+    ...Object.fromEntries(['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature', 'missingCopies'].map(key =>
       [key, sets.reduce((n, set) => n + (set.rarities[i][key] || 0), 0)])),
   })).filter(row => row.total > 0);
   const total = sum(rarities, 'total'), any = sum(rarities, 'any');
@@ -98,7 +98,7 @@ export default function CollectionBreakdown({ sets, title, quality, onQuality, s
       <Metric icon={<Icon name="collection" />} label="收藏完成度" owned={any} total={total} note="任一品质持有即计入" />
       <Metric icon={<PackSymbol rarity="common" />} label="普通卡收藏" owned={sum(rarities, 'normal')} total={total} note="非金色版本" />
       <Metric golden icon={<PackSymbol golden />} label="金卡收藏" owned={sum(rarities, 'golden')} total={total} note="含钻石、异画传说 · 种类去重" />
-      <div className="cs-metric cs-missing"><button className="cs-metric-icon cs-missing-icon" aria-label="查看当前范围尚未拥有的卡牌" title="前往我的收藏，查看尚未拥有的卡牌" onClick={onShowMissing}><Icon name="search" /></button><div><span>尚未拥有</span><Changing as="strong" valueKey={total - any}>{number(total - any)}<small> 种</small></Changing><p>距离收齐，还差这些新面孔</p></div></div>
+      <div className="cs-metric cs-missing"><button className="cs-metric-icon cs-missing-icon" aria-label="查看构筑数量未齐的卡牌" title="查看构筑缺卡：传说不足 1 张，其他不足 2 张" onClick={onShowMissing}><Icon name="search" /></button><div><span>尚未拥有</span><Changing as="strong" valueKey={total - any}>{number(total - any)}<small> 种</small></Changing><p>构筑还缺 {number(sum(rarities, 'missingCopies'))} 张</p></div></div>
     </div>
     <div className="cs-analysis-heading"><div><h2>{title}<span>收藏分布</span></h2><StableText text={EXPLANATIONS[mixed ? 2 : golden ? 1 : 0]} variants={EXPLANATIONS} /></div>
       <>{showQualityControl ? <QualityTabs quality={quality} onQuality={onQuality} showGoldSegments={showGoldSegments} onShowGoldSegments={onShowGoldSegments} /> : null}</>

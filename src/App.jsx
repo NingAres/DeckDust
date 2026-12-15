@@ -5,6 +5,7 @@ import UnavailableState from './components/UnavailableState.jsx';
 import useViewTransition from './useViewTransition.js';
 import CollectionGrid from './collection/CollectionGrid.jsx';
 import RefundPanel from './collection/RefundPanel.jsx';
+import MissingPanel from './collection/MissingPanel.jsx';
 import { refundKey, refundSelectionError } from './collection/refund.js';
 import Filters, { ClassSelector } from './collection/Filters.jsx';
 import CardDetails from './collection/CardDetails.jsx';
@@ -39,6 +40,9 @@ export default function App() {
   const [cardReferences, setCardReferences] = useState([]);
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
   const [filters, setFilters] = useState(loadFilters);
+  const [statsPreferences, setStatsPreferences] = useState({
+    scope: 'all', selected: 'all', quality: 'any', sort: 'release', showGoldSegments: false,
+  });
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,14 +56,15 @@ export default function App() {
   const [syncBusy, setSyncBusy] = useState(false);
   const [buildingActive, setBuildingActive] = useState(false);
   const [refundSelections, setRefundSelections] = useState([]);
-  const [refundOpen, setRefundOpen] = useState(false);
+  const [sidePanel, setSidePanel] = useState(null);
+  const refundOpen = sidePanel === 'refund';
   /** Add one finish once; preview quantities always come from the current collection. */
   const addRefund = useCallback(card => {
     const message = refundSelectionError(card, refundSelections);
     if (message) { setNotice(message); return; }
     setRefundSelections(previous => previous.some(entry => refundKey(entry) === refundKey(card)) ? previous
       : [...previous, { dbfId: card.dbfId, displayQuality: card.displayQuality || 'normal' }]);
-    setRefundOpen(true);
+    setSidePanel('refund');
   }, [refundSelections]);
   const filtersBeforeBuild = useRef(null);
   const mainSyncFile = useRef(null);
@@ -125,6 +130,8 @@ export default function App() {
   }, [filters]);
   const deckController = useDecks({ cards, cardReferences, onBegin: beginBuilding, onNotice: setNotice });
   const building = buildingActive && !!deckController.draft;
+  const canShowMissing = !building && !achievementScope && filters.set && filters.ownership === 'incomplete';
+  const missingOpen = canShowMissing && sidePanel === 'missing';
   const finishBuilding = () => {
     setBuildingActive(false); setView('decks'); setPage(0);
     if (filtersBeforeBuild.current) setFilters(filtersBeforeBuild.current);
@@ -148,11 +155,12 @@ export default function App() {
     if (['set', 'format', 'class'].some(key => key in change)) setAchievementScope(null);
     setFilters(previous => ({ ...previous, ...change })); setPage(0);
   }, []);
-  const showMissingCollection = useCallback(set => {
+  const showMissingCollection = useCallback(nextFilters => {
     setAchievementScope(null);
     setBuildingActive(false);
     filtersBeforeBuild.current = null;
-    setFilters({ ...DEFAULT_FILTERS, set, ownership: 'missing', threshold: '1' });
+    setFilters(nextFilters);
+    setSidePanel('missing');
     setPage(0);
     setModal(null);
     setView('collection');
@@ -265,7 +273,8 @@ export default function App() {
         <span>已拥有 <b>{stats.ownedTypes.toLocaleString()}</b> / {stats.types.toLocaleString()} 种 <em>构筑 {stats.percent}%</em></span>
         <span className="progress-track"><span style={{ width: `${stats.percent}%` }} /></span>
       </button></>}
-      {view === 'collection' && !building && refundSelections.length > 0 && <button type="button" className="simple-button refund-reopen" aria-expanded={refundOpen} onClick={() => setRefundOpen(value => !value)}>预分解 · {refundSelections.length}</button>}
+      {view === 'collection' && canShowMissing && !missingOpen && <button type="button" className="simple-button refund-reopen" onClick={() => setSidePanel('missing')}>缺卡清单</button>}
+      {view === 'collection' && !building && refundSelections.length > 0 && <button type="button" className="simple-button refund-reopen" aria-expanded={refundOpen} onClick={() => setSidePanel(refundOpen ? null : 'refund')}>预分解 · {refundSelections.length}</button>}
       {collectionTool ? <div className="sync-control"><div className="sync-time-copy"><span>最近同步</span><time className="last-sync-time" dateTime={snapshot.meta.importedAt || undefined} title={snapshot.meta.importedAt ? `最近同步：${new Date(snapshot.meta.importedAt).toLocaleString('zh-CN')}` : '尚未同步'}>
           <span className="sync-time-full">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '尚未同步'}</span>
           <span className="sync-time-short">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '未同步'}</span>
@@ -276,10 +285,10 @@ export default function App() {
     </header>
     <div className="pack-page-host" hidden={!packPage}><Packs view={packPage ? view : 'pack-records'} cards={cards} onNavigate={setView} onNotice={setNotice} /></div>
     <div className="ac-page-host" hidden={view !== 'achievements'}>{view === 'achievements' || achievementsVisited ? <Suspense fallback={<p role="status">正在载入成就进度…</p>}><Achievements cards={cards} hasCollection={!!snapshot.meta.importedAt || Object.keys(snapshot.collection).length > 0} loading={loading} error={error} onRetry={() => setReload(value => value + 1)} onCollection={showAchievementCollection} onCard={selectCard} onNotice={setNotice} /></Suspense> : null}</div>
-    {view === 'collection-stats' && <CollectionStats cards={cards} loading={loading} error={error} onRetry={() => setReload(value => value + 1)} onShowMissing={showMissingCollection} />}
+    {view === 'collection-stats' && <CollectionStats cards={cards} loading={loading} error={error} preferences={statsPreferences} change={setStatsPreferences} onRetry={() => setReload(value => value + 1)} onShowMissing={showMissingCollection} />}
     {view === 'decks' && <Decks cards={cards} cardReferences={deckController.cardReferences} loading={loading} collectionError={error} onRetryCollection={() => setReload(value => value + 1)} controller={deckController} onNotice={setNotice} />}
     {view === 'compare' && <CompareTools decks={deckController.decks} cards={cards} cardReferences={deckController.cardReferences} loading={loading || !deckController.ready} artMode={deckArtMode} />}
-    {view === "collection" && <div id="content-grid" className={`content-grid ${building ? 'deck-mode collection-building' : refundOpen ? 'refund-mode' : 'no-deck'}`}><section id="collection-view" className="view active" aria-label="我的收藏">
+    {view === "collection" && <div id="content-grid" className={`content-grid ${building ? 'deck-mode collection-building' : refundOpen || missingOpen ? 'refund-mode' : 'no-deck'}`}><section id="collection-view" className="view active" aria-label="我的收藏">
       <div className="paper"><ClassSelector value={filters.class} onChange={updateFilters} allowedClasses={building ? [deckController.heroClass, 'NEUTRAL'] : undefined} />
         {building && <div className="deck-collection-toolbar"><span>{deckOnly ? '套牌用牌 · 未拥有优先 · 默认排序' : '全部收藏 · 点击卡牌加入套牌'}</span>
           <button className="simple-button" onClick={() => { deckController.setDeckOnly(!deckOnly); updateFilters({ ...DEFAULT_FILTERS }); }}>{deckOnly ? '浏览全部收藏' : '只看套牌用牌'}</button></div>}
@@ -294,7 +303,9 @@ export default function App() {
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
     </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}
       onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))} onClear={() => setRefundSelections([])}
-      onClose={() => setRefundOpen(false)} onCard={selectCard} onAdd={addRefund} onNotice={setNotice} /> : null}</div>}
+      onClose={() => setSidePanel(null)} onCard={selectCard} onAdd={addRefund} onNotice={setNotice} />
+      : missingOpen ? <MissingPanel key={filters.set} set={filters.set} cards={result} quality={filters.quality}
+        onCard={selectCard} onClose={() => setSidePanel(null)} /> : null}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
     <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>

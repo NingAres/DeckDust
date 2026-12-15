@@ -38,6 +38,7 @@
 | 版本选择 | `set-order.js` 定义 `STANDARD_SET_IDS`、发行顺序；`set-options.js` 管分组、图标及选择；共用 [SetPicker.jsx](../src/components/SetPicker.jsx) 的 `resetIcon`：收藏 `space`，统计与成就 `none`。 |
 | 卡图、详情、翻页 | `CollectionGrid.jsx` → `CardArt.jsx`、`CardDetails.jsx`；`api.js` 的 `loadArt/prefetchArt` 排队 → `/api/art/…` → `local_server.py` 的 `CardArtCache`。`usePageTurn.js`、`pageTurnLogic.js`、`page-turn.css` 处理翻页及滚轮归属。 |
 | 全额预分解 | `CollectionGrid.jsx` 右键或拖入 → `App` 会话清单 → [refund.js](../src/collection/refund.js) 的 `refundDropCard`、`refundPreview` → `RefundPanel.jsx`、`refund.css`。按 DBF ID + 品质去重，复用 `DeckStripArt`，不写收藏库。 |
+| 统计查缺 | `App.jsx` 的 `statsPreferences` 在内存中保存统计选择。`CollectionStats.jsx` 或 `CollectionSetDialog.jsx` → 统计模型 `missingFilters` → `showMissingCollection`。指定系列时，[MissingPanel.jsx](../src/collection/MissingPanel.jsx) 和 [missing.css](../src/collection/missing.css) 复用预分解侧栏、横版卡图；`collection/model.js` 的 `missingCopies`、`missingGroups` 按全页筛选结果计算构筑差额。回归见 `tests/collection-stats.test.js`。 |
 
 ## 统计与成就
 

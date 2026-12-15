@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attachCollection, progress } from '../src/collection/model.js';
+import { attachCollection, progress, filterAndSort, scopeCards, missingGroups } from '../src/collection/model.js';
+import { missingFilters } from '../src/collection-stats/model.js';
 import { buildCollectionSets, ownedKey, raritySegments, setsForMode, sum } from '../src/collection-stats/model.js';
 
 const catalog = Array.from({ length: 27 }, (_, i) => ({ dbfId: i + 1, id: `CARD_${i}`, name: `Card ${i}`, set: 'BE', rarity: 'LEGENDARY' }));
@@ -9,6 +10,24 @@ const slots = [[1, 1, 0, 0], [2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 1, 0], [0, 0, 0,
 const collection = Object.fromEntries(slots.map((counts, i) => [String(i + 1), counts]));
 const attached = attachCollection(catalog, collection);
 const legendary = sets => sets.find(set => set.id === 'BE').rarities.find(row => row.key === 'legendary');
+
+test('statistics search finds playable deficits, including single copies and combined finishes', () => {
+  const cards = attachCollection(['LEGENDARY', 'LEGENDARY', 'EPIC', 'RARE', 'COMMON', 'COMMON', 'RARE']
+    .map((rarity, i) => ({ dbfId: i + 1, name: String(i), rarity, set: i === 6 ? 'NAXX' : 'BE' })),
+    { 2: [0, 0, 0, 1], 3: [1, 0, 0, 0], 4: [0, 1, 0, 0], 5: [1, 1, 0, 0] });
+  const find = filters => filterAndSort(scopeCards(cards, filters), filters);
+  const standard = missingFilters('standard', 'all');
+  assert.equal(standard.set, '');
+  assert.equal(standard.format, '@standard');
+  assert.deepEqual(find(standard).map(c => c.dbfId), [1, 3, 4, 6]);
+  assert.equal(find(missingFilters('wild', 'all')).length, 5);
+  const result = find(missingFilters('all', 'BE'));
+  const groups = missingGroups([...result, result[0]]);
+  assert.deepEqual(groups.map(g => [g.rarity, g.count]), [['LEGENDARY', 1], ['EPIC', 1], ['RARE', 1], ['COMMON', 2]]);
+  assert.equal(groups[1].rows[0].missing, 1);
+  assert.equal(groups[3].rows[0].missing, 2);
+  assert.equal(sum(buildCollectionSets(cards)[0].rarities, 'missingCopies'), 5);
+});
 
 test('collection statistics can render before the caller supplies its catalogue', () => {
   assert.deepEqual(buildCollectionSets(), []);

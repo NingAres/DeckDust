@@ -8,13 +8,12 @@ import CollectionBreakdown, { Meter, QUALITIES } from './CollectionBreakdown.jsx
 import CollectionSetDialog from './CollectionSetDialog.jsx';
 import Changing from './Changing.jsx';
 import CollectionColumnBar from './CollectionColumnBar.jsx';
-import { buildCollectionSets, setsForMode, ownedKey, completion, number, sum } from './model.js';
+import { buildCollectionSets, setsForMode, ownedKey, completion, number, sum, missingFilters } from './model.js';
 import './collection-stats.css';
 
-export default function CollectionStats({ cards, loading, error, onShowMissing, onRetry }) {
-  const [{ scope, selected, quality, sort }, change] = useState({ scope: 'all', selected: 'all', quality: 'any', sort: 'release' });
+export default function CollectionStats({ cards, loading, error, onShowMissing, onRetry, preferences, change }) {
+  const { scope, selected, quality, sort, showGoldSegments } = preferences;
   const [detailSet, setDetailSet] = useState(null);
-  const [showGoldSegments, setShowGoldSegments] = useState(false);
   const chartQuality = quality === 'any' && showGoldSegments ? 'mixed' : quality;
   const update = patch => change(current => ({ ...current, ...patch }));
   const key = ownedKey(chartQuality);
@@ -46,7 +45,7 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
       <p className="cs-mode-note">{scope === 'standard' ? '标准：核心系列与当前轮换内的 2025、2026 年扩展包。' : scope === 'wild' ? '狂野：包含标准系列，以及历年扩展包、冒险与怀旧系列。' : '全部：项目卡库中的完整系列，包含核心、历年扩展包、冒险与活动卡牌。'}</p>
 
       <div className="cs-results">
-      <CollectionBreakdown sets={selectedSets} title={title} quality={chartQuality} onQuality={value => update({ quality: value })} showGoldSegments={showGoldSegments} onShowGoldSegments={setShowGoldSegments} onShowMissing={() => onShowMissing(effectiveSelected === 'all' ? scope === 'all' ? '' : `@${scope}` : effectiveSelected)} />
+      <CollectionBreakdown sets={selectedSets} title={title} quality={chartQuality} onQuality={value => update({ quality: value })} showGoldSegments={showGoldSegments} onShowGoldSegments={value => update({ showGoldSegments: value })} onShowMissing={() => onShowMissing(missingFilters(scope, effectiveSelected))} />
 
       <section className="cs-expansions" aria-labelledby="cs-expansions-title">
         <div className="cs-section-heading"><div><h2 id="cs-expansions-title">扩展包收藏进度</h2><p>点击柱状图或扩展包名称，在弹窗中查看该系列的收藏详情。</p></div><label><span className="sr-only">扩展包排序</span><select value={sort} onChange={event => update({ sort: event.target.value })}><option value="release">按发行顺序</option><option value="completion">按完成度排序</option><option value="missing">按缺失种类排序</option></select></label></div>
@@ -67,6 +66,10 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
       </div>
       <footer className="cs-footnote"><Icon name="alert" /><p>与“我的收藏”共用卡库与持有数据，以 DBF ID 去重；至少拥有一个版本即计一种，数量与多个品质不重复相加。金卡传说包含钻石、异画版本；免费卡计入总数。这里展示卡牌种类，不是构筑满编进度。</p></footer>
     </div></div>
-    {activeDetailSet ? <CollectionSetDialog set={activeDetailSet} initialQuality={quality} initialShowGoldSegments={showGoldSegments} onShowMissing={() => { setDetailSet(null); onShowMissing(activeDetailSet.id); }} onClose={() => setDetailSet(null)} /> : null}
+    {activeDetailSet ? <CollectionSetDialog set={activeDetailSet} initialQuality={quality} initialShowGoldSegments={showGoldSegments} onShowMissing={detail => {
+      update({ ...detail, selected: activeDetailSet.id });
+      setDetailSet(null);
+      onShowMissing(missingFilters(scope, activeDetailSet.id));
+    }} onClose={() => setDetailSet(null)} /> : null}
   </section>;
 }

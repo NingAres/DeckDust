@@ -56,6 +56,27 @@ export function expandQualityCards(cards, quality = '') {
   });
 }
 export function requiredCopies(card) { return card.rarity === 'LEGENDARY' ? 1 : 2; }
+export function missingCopies(card, quality = '') {
+  return Math.max(0, requiredCopies(card) - ownedCount(card, quality));
+}
+
+/** Use the complete filtered result, not just the ten cards on the current page. */
+export function missingGroups(cards, quality = '') {
+  const groups = new Map(['LEGENDARY', 'EPIC', 'RARE', 'COMMON', 'FREE']
+    .map(rarity => [rarity, { rarity, count: 0, rows: [] }]));
+  const seen = new Set();
+  for (const card of cards) {
+    const id = String(card.dbfId);
+    const group = groups.get(card.rarity);
+    if (!group || seen.has(id)) continue;
+    seen.add(id);
+    const missing = missingCopies(card, quality);
+    if (!missing) continue;
+    group.count += missing;
+    group.rows.push({ card, missing });
+  }
+  return [...groups.values()].filter(group => group.rarity !== 'FREE' || group.count);
+}
 export function attachCollection(catalog, collection) {
   return catalog.map(card => ({ ...card, counts: collection[String(card.dbfId)] || EMPTY_COUNTS,
     searchText: `${card.name} ${textOnly(card.text)} ${card.id} ${card.dbfId}`.toLocaleLowerCase('zh-CN') }));

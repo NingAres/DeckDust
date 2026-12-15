@@ -4,6 +4,9 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Fixed] 收藏统计查缺改用构筑数量，区分未拥有种类与构筑缺张。统计选择在本次运行内保留，从详情查缺后返回选中对应系列（`src/App.jsx:42`、`src/collection-stats/CollectionStats.jsx:14`、`CollectionSetDialog.jsx:12`、`CollectionBreakdown.jsx:101`、`model.js:13`）。
+- [Added] 指定系列查缺时显示分稀有度的缺卡侧栏、横版卡条与缺张数（`src/collection/MissingPanel.jsx:1`、`src/collection/missing.css:1`、`src/collection/model.js:59`、`tests/collection-stats.test.js:14`、`package.json:3`）。
+
 - [Changed] 开包分析优先展示各扩展包、各类型的最新区间，已结束也按最后开包时间参与排序；再开包后旧区间移入历史。已更新 Windows 正式包并核对包内排序逻辑（`src/packs/PackAnalysis.jsx:11`、`src/packs/demo.js:68`、`tests/packs-model.test.js:18`、`package.json:3`）。
 
 - [Fixed] HSReplay 收藏同步首次请求即直连，跳过环境与系统代理；连接失败不再重复请求。补充目标主机和失败次数回归检查（`collection_service.py:28`、`test_collection_service.py:76`、`PROJECT_REQUIREMENTS.md:9`）。
