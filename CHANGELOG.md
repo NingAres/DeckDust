@@ -4,6 +4,7 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Added] 我的收藏背景右键可全屏预览，选中具体系列时可直接展示构筑缺卡（`src/App.jsx:171`、`src/ui-skin.css:189`、`src/components/Icon.jsx:2`、`package.json:3`）。
 - [Fixed] 收藏统计与系列详情四项指标、缺卡查询和进度随品质切换，缺卡栏放大分组文字并按稀有度描边（`src/collection-stats/CollectionBreakdown.jsx:94`、`CollectionStats.jsx:48`、`model.js:13`、`src/App.jsx:149`、`src/collection/model.js:45`、`MissingPanel.jsx:24`、`missing.css:7`、`tests/collection-stats.test.js:12`）。
 - [Fixed] 普通卡面增加备用图源，收藏格与横版卡条在请求失败时互用插画（`local_server.py:110`、`src/collection/CardArt.jsx:35`、`src/decks/DeckStripArt.jsx:14`、`artwork.js:78`、`test_art_cache.py:12`、`docs/deck-strip-art.md:25`、`package.json:3`）。
 - [Fixed] 横版卡图可沿已识别的宽白带继续裁切，完整插画同步去除纯白边距内侧的压缩残边（`src/decks/artwork.js:33`、`tests/deck-artwork.test.js:24`、`docs/deck-strip-art.md:31`、`package.json:3`）。

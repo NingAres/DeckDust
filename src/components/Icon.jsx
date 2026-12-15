@@ -1,4 +1,5 @@
 const paths = {
+  fullscreen: <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />,
   rename: <><path d="M15 3h4m-2 0v18m-2 0h4M12 7H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h7M7 12h5M21 8v8" /></>,
   image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8" cy="8" r="1.5" /><path d="m21 15-5-5L5 21M3 16l4-4 4 4" /></>,
   file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 13h8M8 17h6" /></>,
