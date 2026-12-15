@@ -4,6 +4,7 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Fixed] 横版卡图可沿已识别的宽白带继续裁切，完整插画同步去除纯白边距内侧的压缩残边（`src/decks/artwork.js:33`、`tests/deck-artwork.test.js:24`、`docs/deck-strip-art.md:31`、`package.json:3`）。
 - [Fixed] 收藏统计查缺改用构筑数量，区分未拥有种类与构筑缺张。统计选择在本次运行内保留，从详情查缺后返回选中对应系列（`src/App.jsx:42`、`src/collection-stats/CollectionStats.jsx:14`、`CollectionSetDialog.jsx:12`、`CollectionBreakdown.jsx:101`、`model.js:13`）。
 - [Added] 指定系列查缺时显示分稀有度的缺卡侧栏、横版卡条与缺张数（`src/collection/MissingPanel.jsx:1`、`src/collection/missing.css:1`、`src/collection/model.js:59`、`tests/collection-stats.test.js:14`、`package.json:3`）。
 

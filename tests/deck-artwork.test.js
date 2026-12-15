@@ -21,6 +21,24 @@ test('bright details and broad white scenery are not mistaken for a narrow image
     assert.deepEqual(artworkContentBounds(fixture),{left:0,top:0,width:40,height:40});
   }
 });
+test('full artwork follows compressed white pixels past a solid margin on all sides', () => {
+  const image = art(100, 100, (x,y) => {
+    const d = Math.min(x,y,99-x,99-y);
+    return d < 12 ? [255,255,255,255] : d < 16 ? [228,230,232,255] : [30,110,80,255];
+  });
+  assert.deepEqual(artworkContentBounds(image), {left:16,top:16,width:68,height:68});
+  const fringe = art(256, 256, x => x >= 218 && x < 250 ? [255,255,255,255] : [30,110,80,255]);
+  assert.equal(artworkContentBounds(fringe).width, 218);
+});
+test('strip mats can end beyond the search zone without extending the search into scenery', () => {
+  const bounds = (start, end) => artworkContentBounds(art(256, 59, (x, y) =>
+    x >= start && x < end && y > 1 ? [251,250,249,255] : [30,110,80,255]), true);
+  assert.deepEqual(bounds(16, 84), {left:84,top:0,width:172,height:59});
+  assert.deepEqual(bounds(172, 240), {left:0,top:0,width:172,height:59});
+  assert.equal(bounds(52, 55).left, 55);
+  assert.equal(bounds(70, 90).left, 0);
+  assert.equal(bounds(16, 130).left, 0);
+});
 test('curated horizontal art remains intact; fallback minions focus higher than weapons and spells', () => {
   assert.deepEqual(stripArtworkBounds(256,59,'MINION'),{left:0,top:0,width:256,height:59});
   const head=stripArtworkBounds(256,256,'MINION');

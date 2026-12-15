@@ -27,33 +27,43 @@ export function artworkContentBounds({ data, width, height }, stripFrame = false
   if (broadTop) top = 0;
   if (broadBottom) bottom = height;
   // JPEG/WebP fringes and card art exports can leave a few colored pixels
-  // inside an otherwise white border. Tolerate those only in a narrow band.
+  // inside an otherwise white border.
   const mostlyBlankColumn = x => { let count = 0; for (let y = 0; y < height; y++) count += Number(edgeBlank(x, y)); return count / height >= .92; };
   const mostlyBlankRow = y => { let count = 0; for (let x = 0; x < width; x++) count += Number(edgeBlank(x, y)); return count / width >= .92; };
-  const softMaxX = Math.max(2, Math.floor(width * .04)), softMaxY = Math.max(2, Math.floor(height * .04));
-  while (!broadLeft && left + 1 < softMaxX && mostlyBlankColumn(left) && mostlyBlankColumn(left + 1)) left++;
-  while (!broadRight && width - right + 1 < softMaxX && mostlyBlankColumn(right - 1) && mostlyBlankColumn(right - 2)) right--;
-  while (!broadTop && top + 1 < softMaxY && mostlyBlankRow(top) && mostlyBlankRow(top + 1)) top++;
-  while (!broadBottom && height - bottom + 1 < softMaxY && mostlyBlankRow(bottom - 1) && mostlyBlankRow(bottom - 2)) bottom--;
-  if (stripFrame) {
-    // Some strip sources have a colored outer fringe followed by a white mat.
+  // Count the fringe from the solid margin, not from the image edge.
+  // Without a solid margin, require two adjacent near-white lines.
+  const extendMargin = (solid, size, isBlank) => {
+    const limit = Math.floor(size * .45);
+    let end = solid;
+    while (end < limit && isBlank(end)) end++;
+    return end === limit || end < 2 ? solid : end;
+  };
+  if (!broadLeft) left = extendMargin(left, width, mostlyBlankColumn);
+  if (!broadRight) right = width - extendMargin(width - right, width, x => mostlyBlankColumn(width - 1 - x));
+  if (!broadTop) top = extendMargin(top, height, mostlyBlankRow);
+  if (!broadBottom) bottom = height - extendMargin(height - bottom, height, y => mostlyBlankRow(height - 1 - y));
+  if (stripFrame || !left || right === width) {
+    // Some sources have a colored outer fringe followed by a white mat.
     // Find that mat inside the edge zone rather than requiring a white first pixel.
-    const frameEnd = (start, step, limit, isBlank) => {
+    // A mat can start near the edge but extend farther into the image.
+    // Follow only that continuous band; don't search deeper for new ones.
+    const frameEnd = (start, step, limit, isBlank, endLimit = limit) => {
       for (let offset = 0; offset < limit - 1; offset++) {
         let position = start + offset * step;
         if (!isBlank(position) || !isBlank(position + step)) continue;
-        while (offset < limit && isBlank(position)) {
+        while (offset < endLimit && isBlank(position)) {
           position += step;
           offset++;
         }
-        return offset < limit ? position : start;
+        return offset < endLimit ? position : start;
       }
       return start;
     };
-    if (left === 0) left = frameEnd(left, 1, Math.floor(width * .22), mostlyBlankColumn);
-    if (right === width) right = frameEnd(right - 1, -1, Math.floor(width * .22), mostlyBlankColumn) + 1;
-    if (top === 0) top = frameEnd(top, 1, Math.floor(height * .12), mostlyBlankRow);
-    if (bottom === height) bottom = frameEnd(bottom - 1, -1, Math.floor(height * .12), mostlyBlankRow) + 1;
+    const sideSearch = Math.floor(width * (stripFrame ? .22 : .04));
+    if (left === 0) left = frameEnd(left, 1, sideSearch, mostlyBlankColumn, maxX);
+    if (right === width) right = frameEnd(right - 1, -1, sideSearch, mostlyBlankColumn, maxX) + 1;
+    if (stripFrame && top === 0) top = frameEnd(top, 1, Math.floor(height * .12), mostlyBlankRow);
+    if (stripFrame && bottom === height) bottom = frameEnd(bottom - 1, -1, Math.floor(height * .12), mostlyBlankRow) + 1;
   }
   return { left, top, width: right - left, height: bottom - top };
 }
