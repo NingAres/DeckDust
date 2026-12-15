@@ -36,7 +36,7 @@
 |---|---|
 | 范围、品质、缺卡 | `model.js`：`loadFilters`、`scopeCards`、`expandQualityCards`、`filterAndSort`、`requiredCopies`、`progress`；`Filters.jsx`、`MoreFilters.jsx`、`ProgressDialog.jsx` 展示条件和结果。 |
 | 版本选择 | `set-order.js` 定义 `STANDARD_SET_IDS`、发行顺序；`set-options.js` 管分组、图标及选择；共用 [SetPicker.jsx](../src/components/SetPicker.jsx) 的 `resetIcon`：收藏 `space`，统计与成就 `none`。 |
-| 收藏背景右键 | `App.jsx` 的 `openBackgroundMenu` → `packs/RecordContextMenu.jsx`，具体系列通过 `missingFilters` → `showMissingCollection` 打开构筑缺卡；`toggleCollectionPreview` 切换收藏区全屏，窗口布局见 `ui-skin.css`，图标见 `components/Icon.jsx`。 |
+| 收藏背景右键 | `App.jsx` 的 `openBackgroundMenu` → `packs/RecordContextMenu.jsx`，具体系列通过 `missingFilters` → `showMissingCollection` 打开构筑缺卡，`cancelMissing` 退出；`toggleRefundPanel` 只切换全额预分解侧栏。`RefundPanel.jsx` 用 `packs/PackSymbol.jsx` 标示稀有度及品质，金边见 `collection/refund.css`。 |
 | 卡图、详情、翻页 | `CollectionGrid.jsx` → `CardArt.jsx`、`CardDetails.jsx`；`api.js` 的 `loadArt/prefetchArt` 排队 → `/api/art/…` → `local_server.py` 的 `CardArtCache`。`usePageTurn.js`、`pageTurnLogic.js`、`page-turn.css` 处理翻页及滚轮归属。 |
 | 卡图回退 | `CardArtCache.get` 普通卡面备用源（`test_art_cache.py`）；`CardArt.jsx` 缺完整卡面时展示插画，`DeckStripArt.jsx` 缺横图时由 `artwork.js` 的 `prepareDeckArtwork({…})` 按 `cardFace` 裁图。详见 [横图处理](deck-strip-art.md)。 |
 | 品质联动 | `collection-stats/model.js` 的 `qualityMetrics` → 首页和系列详情共用的 `CollectionBreakdown.jsx`；`missingFilters` → `collection/model.js` 的 `countQuality` 统一查缺与进度的金卡口径。回归见 `tests/collection-stats.test.js`。 |

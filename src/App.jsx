@@ -60,21 +60,7 @@ export default function App() {
   const [refundSelections, setRefundSelections] = useState([]);
   const [sidePanel, setSidePanel] = useState(null);
   const [backgroundMenu, setBackgroundMenu] = useState(null);
-  const [preview, setPreview] = useState(false);
-  useEffect(() => {
-    if (!preview) return;
-    const onFullscreen = () => { if (!document.fullscreenElement) setPreview(false); };
-    const onKey = event => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.fullscreenElement &&
-          !document.querySelector('dialog[open], :popover-open')) setPreview(false);
-    };
-    document.addEventListener('fullscreenchange', onFullscreen);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('fullscreenchange', onFullscreen);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [preview]);
+  const beforeMissing = useRef(null);
   const refundOpen = sidePanel === 'refund';
   /** Add one finish once; preview quantities always come from the current collection. */
   const addRefund = useCallback(card => {
@@ -174,19 +160,11 @@ export default function App() {
     event.preventDefault();
     setBackgroundMenu({ x: event.clientX, y: event.clientY });
   }
-  async function toggleCollectionPreview() {
-    // Embedded browsers may ignore the native request. Always fill the app window.
-    setPreview(!preview);
-    if (preview && document.fullscreenElement) {
-      try { await document.exitFullscreen(); } catch { setNotice('请按 Esc 退出全屏。'); }
-    } else if (!preview && document.fullscreenEnabled) {
-      try { await document.documentElement.requestFullscreen(); } catch { /* Window preview remains active. */ }
-    }
-  }
   const currentPage = Math.min(page, Math.max(0, Math.ceil(result.length / 10) - 1));
   const visible = result.slice(currentPage * 10, currentPage * 10 + 10);
   const nextPageCards = useMemo(() => result.slice((currentPage + 1) * 10, (currentPage + 2) * 10), [result, currentPage]);
   const updateFilters = useCallback(change => {
+    if ('set' in change || 'format' in change || 'ownership' in change) beforeMissing.current = null;
     if (['set', 'format', 'class'].some(key => key in change)) setAchievementScope(null);
     setFilters(previous => {
       const next = { ...previous, ...change };
@@ -194,7 +172,8 @@ export default function App() {
       return next;
     }); setPage(0);
   }, []);
-  const showMissingCollection = useCallback(nextFilters => {
+  const showMissingCollection = useCallback((nextFilters, previous = null) => {
+    beforeMissing.current = previous;
     setAchievementScope(null);
     setBuildingActive(false);
     filtersBeforeBuild.current = null;
@@ -204,6 +183,21 @@ export default function App() {
     setModal(null);
     setView('collection');
   }, [setView]);
+  // Cancelling the search also exits the incomplete-only filter. A statistics
+  // search has no previous collection page, so keep its selected series.
+  function cancelMissing() {
+    const previous = beforeMissing.current;
+    beforeMissing.current = null;
+    setSidePanel(null);
+    if (previous && previous.filters.set === selectedSeries) {
+      setFilters(previous.filters);
+      setPage(previous.page);
+    } else updateFilters({ ownership: '' });
+  }
+  function toggleRefundPanel() {
+    if (missingOpen) cancelMissing();
+    setSidePanel(refundOpen ? null : 'refund');
+  }
   const showAchievementCollection = useCallback((entry, progress) => {
     setBuildingActive(false);
     filtersBeforeBuild.current = null;
@@ -294,7 +288,7 @@ export default function App() {
   const className = CLASSES.find(([key]) => key === filters.class)?.[1];
   const packPage = PACK_PAGES.find(([, , key]) => key === view);
   const collectionTool = ['collection', 'decks', 'collection-stats', 'achievements'].includes(view);
-  return <div className={`shell${preview ? ' collection-preview' : ''}`}>
+  return <div className="shell">
     <nav className="rail" aria-label="主导航"><div className="crest"><img src={brand} className="hs-brand-sigil" alt="炉石传说" /></div>
       <div className="rail-section-label">收藏工具</div>
       <button className={`nav ${view === "collection" ? "active" : ""}`} aria-current={view === "collection" ? "page" : undefined} onClick={() => { setAchievementScope(null); setView("collection"); }}><b><Icon name="collection" /></b><span>我的收藏</span></button>
@@ -313,7 +307,7 @@ export default function App() {
         <span className="progress-track"><span style={{ width: `${stats.percent}%` }} /></span>
       </button></>}
       {view === 'collection' && canShowMissing && !missingOpen && <button type="button" className="simple-button refund-reopen" onClick={() => setSidePanel('missing')}>缺卡清单</button>}
-      {view === 'collection' && !building && refundSelections.length > 0 && <button type="button" className="simple-button refund-reopen" aria-expanded={refundOpen} onClick={() => setSidePanel(refundOpen ? null : 'refund')}>预分解 · {refundSelections.length}</button>}
+      {view === 'collection' && !building && refundSelections.length > 0 && <button type="button" className="simple-button refund-reopen" aria-expanded={refundOpen} onClick={toggleRefundPanel}>预分解 · {refundSelections.length}</button>}
       {collectionTool ? <div className="sync-control"><div className="sync-time-copy"><span>最近同步</span><time className="last-sync-time" dateTime={snapshot.meta.importedAt || undefined} title={snapshot.meta.importedAt ? `最近同步：${new Date(snapshot.meta.importedAt).toLocaleString('zh-CN')}` : '尚未同步'}>
           <span className="sync-time-full">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '尚未同步'}</span>
           <span className="sync-time-short">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '未同步'}</span>
@@ -341,10 +335,12 @@ export default function App() {
       </div>
       {backgroundMenu && <RecordContextMenu title="我的收藏" subtitle={SET_NAMES[selectedSeries]}
         x={backgroundMenu.x} y={backgroundMenu.y} onClose={() => setBackgroundMenu(null)} actions={[
+          missingOpen ? { label: '取消展示缺卡', icon: 'search', run: cancelMissing } :
           { label: '展示缺卡', icon: 'search', disabled: !selectedSeries,
             title: selectedSeries ? '查看该系列构筑数量未齐的卡牌' : '请先选择一个扩展包系列',
-            run: () => showMissingCollection(missingFilters('all', selectedSeries)) },
-          { label: preview ? '退出全屏预览' : '全屏预览', icon: 'fullscreen', run: toggleCollectionPreview },
+            run: () => showMissingCollection(missingFilters('all', selectedSeries),
+              filters.ownership === 'incomplete' ? null : { filters, page: currentPage }) },
+          { label: refundOpen ? '取消预览' : '全额预分解', icon: 'collection', run: toggleRefundPanel },
         ]} />}
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
     </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}

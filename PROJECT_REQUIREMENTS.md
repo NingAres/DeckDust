@@ -13,7 +13,7 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 - Distinguish thresholds for fewer than one copy, fewer than two copies and incomplete deck construction.
 - From collection statistics, the missing-card search opens My Collection with incomplete construction (one legendary, two otherwise). Use the selected finish for summary metrics, series details, missing kinds, construction deficits and search. All finishes combine the first four slots; gold includes diamond and signature legendaries. For one finish show exclusive and shared kinds within the owned pool. Preserve statistics mode, expansion, quality, gold segments and sort in memory only. Searching from a series dialog selects that series and its display settings on return.
 - For a specific expansion, this search opens a closable missing-card sidebar. Show total and per-rarity missing copies, then horizontal card rows with each deficit, across all filtered pages. Mode-only searches have no sidebar.
-- Right-clicking the My Collection paper background offers a complete-series construction deficit search only for a specific expansion (disabled for all, standard and wild) and a fullscreen collection preview in every scope. Card context actions are separate.
+- Right-clicking the My Collection paper background toggles a complete-series construction deficit search only for a specific expansion (disabled for all, standard and wild). Cancelling exits the incomplete-only filter and restores the previous series view. The second action opens or hides the full-refund sidebar in every scope, without adding cards or clearing selections.
 - Dust estimates use ordinary card crafting prices and exclude core and free cards. Explain that the estimate does not imply every event card is craftable.
 - Validate imports fully before writing. Back up first and replace data transactionally. Invalid or empty data must not overwrite a valid collection.
 - All four collection-tool pages (collection, decks, collection statistics and achievement progress) show the shared most-recent collection sync time and sync/import button, using the same preferences, busy state and handlers.
@@ -33,6 +33,8 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 - Category, expansion and ownership changes reuse the app's interruptible fade/slide transition on the results, including empty states and clearing filters. Controls stay stationary; rapid consecutive changes resolve to the latest combined selection.
 
 ## Full-refund preview
+
+- Precede each selected card name with its rarity symbol and finish indicator. Golden rows use the deck editor's golden border.
 
 - In ordinary collection browsing, card context menus offer details and adding the displayed finish to a full-refund preview. Building-mode right-click behavior remains details-only.
 - While the full-refund sidebar is open, collection cards can be dragged into it with a highlighted drop target. Add the displayed finish using current collection counts, reject duplicate/unowned/excluded versions with feedback, and keep the deck-building drag channel separate.

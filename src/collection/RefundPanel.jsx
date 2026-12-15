@@ -36,7 +36,10 @@ export default function RefundPanel({ selections, cards, onRemove, onClear, onCl
       return <div className={`refund-row quality-${row.quality}`} key={row.key}>
         <button type="button" className="refund-card" onClick={() => onCard({ ...row.card, displayQuality: row.quality })} title="查看详情">
           <DeckStripArt card={row.card} mode="layered" />
-          <span><b>{row.card.name}</b><small>{label} · 拥有 {row.count} 张{!row.unit ? ' · 不计收益' : ''}</small></span>
+          <span className="refund-card-info">
+            <PackSymbol rarity={row.card.rarity.toLowerCase()} golden={row.quality === 'golden'} signature={row.quality === 'signature'} />
+            <b>{row.card.name}</b><small>{label} · 拥有 {row.count} 张{!row.unit ? ' · 不计收益' : ''}</small>
+          </span>
         </button>
         <button type="button" className="refund-remove" aria-label={`移除${row.card.name}（${label}）`} onClick={() => onRemove(row.key)}><Icon name="close" /></button>
         <div className="refund-row-totals"><span>{row.extra} 张 / {row.count} 张</span><strong>{row.keepDust.toLocaleString()} / {row.allDust.toLocaleString()} <PackSymbol rarity="dust" /></strong></div>
