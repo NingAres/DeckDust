@@ -3,14 +3,14 @@ import PackArt from './PackArt.jsx';
 import { QualitySymbol } from './PackSymbol.jsx';
 import QualityCardPreview from './QualityCardPreview.jsx';
 import { recordedCards } from './recorded-cards.js';
-import { PACK_TYPES, QUALITY_FIELDS, QUALITY_SHORT_NAMES, groupCycles } from './demo.js';
+import { PACK_TYPES, QUALITY_FIELDS, QUALITY_SHORT_NAMES, groupCycles, orderAnalysisCycles } from './demo.js';
 
 const PREVIEW_QUALITIES = new Set(QUALITY_FIELDS.slice(2).map(([key]) => key));
 
 export default function PackAnalysis({ records, catalog = [], cycles: suppliedCycles, dateFrom, dateTo, onDetails, onSeriesContextMenu }) {
-  const cycles = (suppliedCycles || groupCycles(records))
-    .filter(cycle => (!dateFrom || cycle.date >= dateFrom) && (!dateTo || cycle.date.slice(0, 10) <= dateTo))
-    .sort((a, b) => Number(a.closed) - Number(b.closed) || b.date.localeCompare(a.date));
+  const visible = (suppliedCycles || groupCycles(records))
+    .filter(cycle => (!dateFrom || cycle.date >= dateFrom) && (!dateTo || cycle.date.slice(0, 10) <= dateTo));
+  const cycles = orderAnalysisCycles(visible);
   return <><div className="pack-section-heading"><h2>传说出货区间 <span>{cycles.length} 段</span></h2><span>按系列与卡包类型独立合并</span></div>
     <div className="pack-analysis-scroll" tabIndex={0} role="region" aria-label="传说合并区间，可左右滚动">
       <table className="pack-ledger pack-cycle-table">

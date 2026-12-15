@@ -63,6 +63,19 @@ export function groupCycles(records) {
   }
   return cycles.map(cycle => ({ ...cycle, ...summarize(cycle.records) })).sort((a, b) => b.date.localeCompare(a.date));
 }
+// Both cycle builders emit same-second splits in opening order. Visit the last
+// split first so a new cycle replaces the previous one even within a batch.
+export function orderAnalysisCycles(cycles) {
+  const latest = new Map(), history = [];
+  const newestFirst = [...cycles].reverse().sort((a, b) => b.date.localeCompare(a.date));
+  for (const cycle of newestFirst) {
+    const key = cycle.expansionId ?? JSON.stringify([cycle.set, cycle.type]);
+    if (latest.has(key)) history.push(cycle);
+    else latest.set(key, cycle);
+  }
+  return [...latest.values(), ...history];
+}
+
 export function overviewRows(records) {
   const groups = new Map();
   for (const record of records) {

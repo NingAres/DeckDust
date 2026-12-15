@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupCycles, overviewRows, pityPreview, summarize, DEMO_RECORDS } from '../src/packs/demo.js';
+import { groupCycles, orderAnalysisCycles, overviewRows, pityPreview, summarize, DEMO_RECORDS } from '../src/packs/demo.js';
 import { recordedCards } from '../src/packs/recorded-cards.js';
 
 const row = (id, date, count, qualities = {}, type = 'normal', set = '示例') => ({ id, date, count, qualities, type, set });
@@ -13,6 +13,30 @@ test('legendary closes its own type cycle including the closing entry, retaining
   assert.deepEqual(cycles.map(cycle => [cycle.type, cycle.count, cycle.closed]), [['normal', 4, false], ['normal', 6, true], ['gold', 1, true]]);
   assert.deepEqual(cycles[1].records.map(record => record.id), ['1', '3', '4']);
   assert.equal(JSON.stringify(records), before);
+});
+
+test('analysis promotes the latest cycle even when closed, then demotes it after another opening', () => {
+  const set = '探寻沉没之城';
+  const records = [
+    row('other', '2026-12-01', 2),
+    row('gold', '2026-12-02', 1, { legendary: 1 }, 'gold', set),
+    row('old', '2026-12-05', 1, { legendary: 1 }, 'normal', set),
+    row('last', '2026-12-07', 1, { legendary: 1 }, 'normal', set),
+  ];
+  const order = () => orderAnalysisCycles(groupCycles(records)).map(c => c.records[0].id);
+  assert.deepEqual(order(), ['last', 'gold', 'other', 'old']);
+  records.push(row('next', '2026-12-08', 1, {}, 'normal', set));
+  assert.deepEqual(order(), ['next', 'gold', 'other', 'last', 'old']);
+});
+
+test('analysis keeps the later split first when two cycles end in the same second', () => {
+  const date = '2026-12-07T14:48:21';
+  const cycles = [
+    { id: 'z', expansionId: 'a', date, closed: true },
+    { id: 'a', expansionId: 'a', date, closed: false },
+    { id: 'other', expansionId: 'b', date: '2026-12-01', closed: false },
+  ];
+  assert.deepEqual(orderAnalysisCycles(cycles).map(c => c.id), ['a', 'other', 'z']);
 });
 
 test('overview separates the same expansion by type and both rarity probabilities use total cards', () => {

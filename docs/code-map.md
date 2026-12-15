@@ -65,6 +65,7 @@
 | 卡包管理 | `ExpansionManager.jsx`、`PackExpansionOptions.jsx` 管类型与选择；`expansion-order.js` 排序，`pack-assets.js` 映射插画，`PackArt.jsx`、`PackSymbol.jsx` 渲染。卡包 ID 与收藏版本 ID 分开。 |
 | 记录与检索 | `Packs.jsx` 的 `RecordForm` → `packs/record/save` 或 `delete`；`HistoryTable.jsx`、`RecentPacks.jsx`、`RecordedDatePicker.jsx`、`record-search.js` 管列表、日期和搜索。`RecordContextMenu.jsx` 也用于收藏、套牌。 |
 | 预览与详情 | `recorded-cards.js` 整理卡牌；`SelectedRecord.jsx`、`RecordCardDetails.jsx`、`QualityCardPreview.jsx`、`PackCardArt.jsx` 展示所选记录及大图；`pack-motion.js` 管过渡参数。 |
+| 开包分析排序 | `PackAnalysis.jsx` 筛选日期后调用 `demo.js` 的 `orderAnalysisCycles`。每个扩展包和类型的最新区间在前，历史区间在后，两组各按最后开包时间倒序。回归见 `tests/packs-model.test.js`。 |
 | 保底、图表、比较 | [demo.js](../src/packs/demo.js) 含正式使用的 `summarize`、`groupCycles`、`overviewRows`、`pityPreview`，改保底还要查后端 `event_order`、`legendary` 和 `PackStore.read`。`PackPityPreview.jsx`、`PackAnalysis.jsx`、`PackOverview.jsx`、`PackCharts.jsx` 展示；`PackCompare.jsx` 用 `pack-comparison-ranking.js` 排名。 |
 | 样式 | `packs.css` 基础、`packs-refinements.css` 细化覆盖、`pack-charts.css` 图表。 |
 
