@@ -36,7 +36,9 @@
 |---|---|
 | 范围、品质、缺卡 | `model.js`：`loadFilters`、`scopeCards`、`expandQualityCards`、`filterAndSort`、`requiredCopies`、`progress`；`Filters.jsx`、`MoreFilters.jsx`、`ProgressDialog.jsx` 展示条件和结果。 |
 | 版本选择 | `set-order.js` 定义 `STANDARD_SET_IDS`、发行顺序；`set-options.js` 管分组、图标及选择；共用 [SetPicker.jsx](../src/components/SetPicker.jsx) 的 `resetIcon`：收藏 `space`，统计与成就 `none`。 |
-| 收藏背景右键 | `App.jsx` 的 `openBackgroundMenu` → `packs/RecordContextMenu.jsx`，具体系列通过 `missingFilters` → `showMissingCollection` 打开构筑缺卡，`cancelMissing` 退出；`toggleRefundPanel` 只切换全额预分解侧栏。`RefundPanel.jsx` 用 `packs/PackSymbol.jsx` 标示稀有度及品质，金边见 `collection/refund.css`。 |
+| 收藏背景右键 | `App.jsx` 的 `openBackgroundMenu` → `packs/RecordContextMenu.jsx`，具体系列保留当前筛选 → `showMissingCollection` 打开构筑缺卡，`cancelMissing` 退出；`toggleRefundPanel` 切换全额预分解侧栏。`filteredCards` 和品质传入 `refundPreview`，仅清空命中项（`tests/refund.test.js`）。 |
+| 可用品质 | [update-card-finishes.py](../scripts/update-card-finishes.py) 从 CardDefs 生成 [card-finishes.js](../src/collection/card-finishes.js) 的 DBF ID 集合 → `model.js` 的 `supportsQuality` → `scopeCards`、`expandQualityCards`、`CardDetails.jsx`；见 `tests/collection-model.test.js` 与 [赛季指南](season-update.md)。 |
+| 共用横条 | `DeckEditor.jsx`、`MissingPanel.jsx` → [DeckCardRow.jsx](../src/decks/DeckCardRow.jsx) → `DeckStripArt.jsx`（品质用于卡面回退）、`decks.css` 的 `.deck-editor .row`。缺卡栏用 `PackSymbol` 区分品质，卡面标记见 `collection.css`。 |
 | 收藏侧栏过渡 | `App.jsx` 取消查缺或关闭侧栏、`RefundPanel.jsx` 清空清单或移除最后一行 → [panelMotion.js](../src/collection/panelMotion.js) 的 `transitionPanel` → [motion.css](../src/motion.css) 的收藏区与侧栏视图过渡。 |
 | 卡图、详情、翻页 | `CollectionGrid.jsx` → `CardArt.jsx`、`CardDetails.jsx`；`api.js` 的 `loadArt/prefetchArt` 排队 → `/api/art/…` → `local_server.py` 的 `CardArtCache`。`usePageTurn.js`、`pageTurnLogic.js`、`page-turn.css` 处理翻页及滚轮归属。 |
 | 卡图回退 | `CardArtCache.get` 普通卡面备用源（`test_art_cache.py`）；`CardArt.jsx` 缺完整卡面时展示插画，`DeckStripArt.jsx` 缺横图时由 `artwork.js` 的 `prepareDeckArtwork({…})` 按 `cardFace` 裁图。详见 [横图处理](deck-strip-art.md)。 |

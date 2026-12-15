@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ClassEmblem from '../components/ClassEmblem.jsx';
 import { CLASSES, QUALITIES } from '../collection/model.js';
 import { DECK_RULES, FORMATS, deckStats, deckEntryVariants, orderDeckVariantsForDisplay, inheritCompanionVariants, isDeckCompanion, sideboardRule } from './model.js';
-import DeckStripArt from './DeckStripArt.jsx';
+import DeckCardRow from './DeckCardRow.jsx';
 import DeckClassArt from './DeckClassArt.jsx';
 import DeckSideboardPopover from './DeckSideboardPopover.jsx';
 import { HERO_ART } from './model.js';
@@ -87,20 +87,15 @@ export default function DeckEditor({ controller, cards, cardReferences = [], onC
         const companion = isDeckCompanion(e.id);
         const qualityLabel = QUALITIES.find(([key]) => key === quality)[1];
         const remove = () => { if (!busy && !companion) controller.removeCard(e.id, quality); };
-        return <div key={`${e.id}-${quality}`} data-card-id={e.id} data-quality={quality} className={`row quality-${quality} ${missing ? 'deck-missing' : ''}`}
-          role="button" tabIndex={0} aria-disabled={busy || companion || undefined}
+        return <DeckCardRow key={`${e.id}-${quality}`} id={e.id} card={c} quality={quality} artMode={artMode}
+          count={companion ? null : count} missing={missing} aria-disabled={busy || companion || undefined}
           aria-label={`${c?.name || e.id}，${qualityLabel}，${count}张${companion ? '，由携带卡提供' : '，单击移除一张'}，右键查看详情`}
           onClick={remove}
-          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); remove(); } }}
           onContextMenu={event => { event.preventDefault(); if (c) onCard({ ...c, displayQuality: quality }); }}
           onMouseEnter={event => { keepSideboard(); setSideboardAnchor(sideboardRule(e.id) ? { id: e.id, rect: event.currentTarget.getBoundingClientRect() } : null); }}
           onMouseLeave={hideSideboard}
           onFocus={event => { if (sideboardRule(e.id)) { keepSideboard(); setSideboardAnchor({ id: e.id, rect: event.currentTarget.getBoundingClientRect() }); } }}
-          title={`${c?.name || e.id} · ${qualityLabel} ×${count}${companion ? ' · 随卡携带，继承携带卡品质' : ''}${missing ? ` · 缺少 ${missing} 张此品质` : ''}${DECK_RULES[e.id]?.deckCopies ? ` · 占${DECK_RULES[e.id].deckCopies}格` : ''}`}>
-          {c && <DeckStripArt card={c} mode={artMode} />}
-          <b className="cost">{c?.cost ?? '?'}</b><span className="card-name">{c?.name || `未知卡牌 #${e.id}`}</span>
-          {!companion && <span className="deck-count">×{count}</span>}
-        </div>;
+          title={`${c?.name || e.id} · ${qualityLabel} ×${count}${companion ? ' · 随卡携带，继承携带卡品质' : ''}${missing ? ` · 缺少 ${missing} 张此品质` : ''}${DECK_RULES[e.id]?.deckCopies ? ` · 占${DECK_RULES[e.id].deckCopies}格` : ''}`} />;
       });
     })}{!draft.entries.length && <p className="deck-empty">从左侧收藏中选择卡牌开始构筑。</p>}</div>
     {sideboardAnchor && <DeckSideboardPopover ownerId={sideboardAnchor.id} anchor={sideboardAnchor.rect} controller={controller} cards={deckCards} onCard={onCard} onEnter={keepSideboard} onLeave={hideSideboard} onClose={() => setSideboardAnchor(null)} artMode={artMode} />}

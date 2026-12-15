@@ -6,6 +6,8 @@
 
 ## 1. 先判定本次发生了什么
 
+更新卡库后同时更新钻石与异画索引：从 [HearthSim/hsdata](https://github.com/HearthSim/hsdata/blob/22e9205de8998008bb479cf92e62b2c6d393b333/CardDefs.xml) 取对应游戏版本的 `CardDefs.xml`（本次基线 37.2.2.260263），在项目根运行 `python scripts/update-card-finishes.py <CardDefs.xml路径>`。只提交生成的 DBF ID 索引，不分发 XML。按 `HAS_DIAMOND_QUALITY`、`HAS_SIGNATURE_QUALITY` 与本地可收藏卡交集核对，检查新增及消失的版本；钻石另限传说，异画不限稀有度，均不要求先持有普通卡。运行 `node --test tests/collection-model.test.js`。
+
 同一个补丁可能同时命中多行。逐行记下适用项及依据，未公布的职业、卡包、奖励和保底数值留待核实。
 
 | 变化 | 本次处理 | 需要保留的内容 |

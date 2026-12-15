@@ -56,7 +56,24 @@ test('quality filter selects one version and unowned cards appear once', () => {
   assert.equal(ownedCount(rows[0], rows[0].displayQuality), 1);
   const empty = attachCollection([{ dbfId: 8, name: '未拥有' }], {});
   assert.deepEqual(expandQualityCards(empty).map(card => card.displayQuality), ['normal']);
-  assert.deepEqual(expandQualityCards(empty, 'diamond').map(card => card.displayQuality), ['diamond']);
+  assert.deepEqual(expandQualityCards(empty, 'diamond'), []);
+});
+
+test('diamond is a subset of legendaries, independent of owning another finish; signature spans rarities', () => {
+  const cards = attachCollection([
+    { dbfId: 125462, id: 'JAIL_118', rarity: 'LEGENDARY' },
+    { dbfId: 132339, id: 'BE_013', rarity: 'LEGENDARY' },
+    { dbfId: 126354, id: 'JAIL_123', rarity: 'RARE' },
+    { dbfId: 132346, id: 'BE_005', rarity: 'EPIC' },
+    { dbfId: 129808, id: 'BE_093', rarity: 'COMMON' },
+    { dbfId: 6, id: 'UNKNOWN', rarity: 'COMMON', hasDiamondSkin: true },
+    { dbfId: 7, id: 'NEW', rarity: 'LEGENDARY' },
+  ].map(card => ({ ...card, name: card.id })), { 132339: [1, 0, 0, 0], 7: [0, 0, 1, 1] });
+  const scoped = quality => scopeCards(cards, { ...DEFAULT_FILTERS, quality });
+  assert.deepEqual(scoped('diamond').map(c => c.id), ['JAIL_118', 'NEW']);
+  assert.equal(progress(scoped('diamond'), 'diamond').missing, 1);
+  assert.deepEqual(scoped('signature').map(c => c.id), ['BE_013', 'JAIL_123', 'BE_005', 'BE_093', 'NEW']);
+  assert.equal(progress(scoped('signature'), 'signature').missing, 7);
 });
 
 test('quality expansion follows combined missing thresholds and precedes pagination', () => {

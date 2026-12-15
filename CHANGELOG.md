@@ -4,6 +4,8 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Fixed] 缺卡与构筑共用横条，默认灰显，边框仅表示品质；分组图标、名称、卡面与预分解清单和收益随筛选更新（`src/decks/DeckCardRow.jsx:4`、`DeckEditor.jsx:90`、`DeckStripArt.jsx:5`、`src/App.jsx:150`、`src/collection/MissingPanel.jsx:8`、`missing.css:9`、`RefundPanel.jsx:38`、`refund.js:40`、`refund.css:19`、`tests/refund.test.js:8`）。
+- [Fixed] 钻石按传说子集、异画按逐卡标记筛选，详情只展示可用品质（`scripts/update-card-finishes.py:1`、`src/collection/card-finishes.js:1`、`model.js:58`、`CardDetails.jsx:31`、`src/collection.css`、`tests/collection-model.test.js:62`、`package.json:3`）。
 - [Changed] 收藏背景菜单置顶全额预分解；移除卡牌时其余行平滑补位，清空清单、取消预览、取消展示缺卡及关闭侧栏时衔接过渡（`src/App.jsx:199`、`src/collection/RefundPanel.jsx:13`、`src/collection/panelMotion.js:5`、`src/motion.css:2`）。
 - [Fixed] 收藏背景菜单改为展示或取消缺卡、打开或收起全额预分解，移除误加的全屏功能。预分解卡名左侧显示稀有度及品质，金卡使用构筑金边（`src/App.jsx:188`、`src/collection/RefundPanel.jsx:39`、`src/collection/refund.css:18`、`package.json:3`）。
 - [Fixed] 收藏统计与系列详情四项指标、缺卡查询和进度随品质切换，缺卡栏放大分组文字并按稀有度描边（`src/collection-stats/CollectionBreakdown.jsx:94`、`CollectionStats.jsx:48`、`model.js:13`、`src/App.jsx:149`、`src/collection/model.js:45`、`MissingPanel.jsx:24`、`missing.css:7`、`tests/collection-stats.test.js:12`）。

@@ -124,6 +124,14 @@ body,button,input,select,textarea{font-variant-numeric:lining-nums tabular-nums;
 #collection-view .collection-card-face{position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh * var(--face-ratio)));aspect-ratio:var(--face-ratio);transform:translate(-50%,-50%)}
 #collection-view .collection-card-face .card-art{width:100%;height:100%;aspect-ratio:auto;overflow:hidden}
 #collection-view .collection-card-face .owned{top:calc(100% - 2px);bottom:auto}
+/* Retain finish cues on unowned previews, even when only ordinary art is cached. */
+#collection-view .quality-golden{--finish-edge:#f4cb5b}
+#collection-view .quality-diamond{--finish-edge:#96eaff}
+#collection-view .quality-signature{--finish-edge:#39bca6}
+#collection-view .card:is(.quality-golden,.quality-diamond,.quality-signature) .owned{border-color:var(--finish-edge);color:var(--finish-edge)}
+#collection-view .card.unowned:is(.quality-golden,.quality-diamond,.quality-signature) .card-art{filter:brightness(.78) drop-shadow(0 0 3px var(--finish-edge))}
+.card-detail-modal .card-details .quality-options{display:flex;flex-wrap:wrap}
+.card-detail-modal .quality-choice{flex:1 1 72px}
 .quality-signature .card-art{filter:drop-shadow(0 0 3px #39bca6)}
 .quality-signature .quality-marker{border-color:#39bca6;color:#92e9ce}
 .quality-choice.signature{border-color:#3c9d89}

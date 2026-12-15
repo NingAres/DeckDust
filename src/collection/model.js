@@ -1,4 +1,5 @@
 import { matchesSetScope } from './set-order.js';
+import { diamondCards, signatureCards } from './card-finishes.js';
 
 export const CLASSES = [
   ['WARRIOR', '战士', 'Warrior'],
@@ -52,12 +53,21 @@ export function ownedCount(card, quality = '') {
 export function countQuality(filters) {
   return filters.statsGolden && filters.quality === 'golden' && filters.ownership === 'incomplete' ? 'statsGolden' : filters.quality;
 }
+// Availability is a property of the print, not the player's base collection.
+// Positive counts can also confirm a new finish before the next catalogue update.
+export function supportsQuality(card, quality) {
+  if (quality === 'diamond') return card.rarity === 'LEGENDARY' &&
+    (diamondCards.has(card.dbfId) || card.hasDiamondSkin || card.counts?.[2] > 0);
+  if (quality === 'signature') return signatureCards.has(card.dbfId) || card.counts?.[3] > 0;
+  return true;
+}
 export function bestQuality(card) {
   return ['diamond', 'signature', 'golden', 'normal'].find(key => ownedCount(card, key) > 0) || 'normal';
 }
 // Expand after ownership filtering so missing-card thresholds still combine qualities.
 export function expandQualityCards(cards, quality = '') {
   return cards.flatMap(card => {
+    if (!supportsQuality(card, quality)) return [];
     const qualities = quality ? [quality] : QUALITIES.filter(([, , index]) => card.counts[index] > 0).map(([key]) => key);
     return (qualities.length ? qualities : ['normal']).map(displayQuality => ({ ...card, displayQuality }));
   });
@@ -82,7 +92,7 @@ export function missingGroups(cards, quality = '') {
     group.count += missing;
     group.rows.push({ card, missing });
   }
-  return [...groups.values()].filter(group => group.rarity !== 'FREE' || group.count);
+  return [...groups.values()].filter(group => quality === 'diamond' ? group.rarity === 'LEGENDARY' : group.rarity !== 'FREE' || group.count);
 }
 export function attachCollection(catalog, collection) {
   return catalog.map(card => ({ ...card, counts: collection[String(card.dbfId)] || EMPTY_COUNTS,
@@ -91,6 +101,7 @@ export function attachCollection(catalog, collection) {
 export function scopeCards(cards, filters) {
   const terms = filters.query.toLocaleLowerCase('zh-CN').trim().split(/\s+/).filter(Boolean);
   return cards.filter(card =>
+    supportsQuality(card, filters.quality) &&
     (!filters.class || (card.classes || [card.cardClass]).includes(filters.class)) &&
     matchesSetScope(card.set, filters.set) && matchesSetScope(card.set, filters.format) && (!filters.rarity || card.rarity === filters.rarity) &&
     (!filters.type || card.type === filters.type) &&

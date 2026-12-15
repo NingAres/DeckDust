@@ -27,7 +27,6 @@ import { compareSetsByRelease } from './collection/set-order.js';
 import { readSyncPreferences, saveSyncPreferences } from './collection/syncPreferences.js';
 import CompareTools from './decks/CompareTools.jsx';
 import CollectionStats from './collection-stats/CollectionStats.jsx';
-import { missingFilters } from './collection-stats/model.js';
 import RecordContextMenu from './packs/RecordContextMenu.jsx';
 const Achievements = lazy(() => import('./achievements/Achievements.jsx'));
 
@@ -148,9 +147,10 @@ export default function App() {
     [cards, building, deckOnly, deckController.draft, deckController.deckOnlyRetainedIds, deckController.heroClass]);
   const scoped = useMemo(() => scopeCards(!building && achievementScope
     ? collectionCards.filter(card => achievementScope.ids.has(card.dbfId)) : collectionCards, { ...filters, query }), [collectionCards, filters, query, building, achievementScope]);
+  const filteredCards = useMemo(() => filterAndSort(scoped, filters), [scoped, filters]);
   const result = useMemo(() => deckOnly ? scoped.filter(card => (!filters.quality || card.displayQuality === filters.quality)
     && (filters.ownership === 'owned' ? !card.deckMissing : ['missing', 'incomplete'].includes(filters.ownership) ? card.deckMissing > 0 : true))
-    : expandQualityCards(filterAndSort(scoped, filters), filters.quality), [scoped, filters, deckOnly]);
+    : expandQualityCards(filteredCards, filters.quality), [scoped, filters, deckOnly, filteredCards]);
   const coverage = countQuality(filters);
   const stats = useMemo(() => progress([...new Map(scoped.map(card => [card.dbfId, card])).values()], coverage), [scoped, coverage]);
   const sets = useMemo(() => [...new Set(catalog.map(card => card.set))].sort(compareSetsByRelease), [catalog]);
@@ -191,7 +191,7 @@ export default function App() {
     beforeMissing.current = null;
     setSidePanel(null);
     if (previous && previous.filters.set === selectedSeries) {
-      setFilters(previous.filters);
+      setFilters({ ...previous.filters, quality: filters.quality });
       setPage(previous.page);
     } else updateFilters({ ownership: '' });
   }
@@ -344,14 +344,15 @@ export default function App() {
           missingOpen ? { label: '取消展示缺卡', icon: 'search', run: () => transitionPanel(cancelMissing) } :
           { label: '展示缺卡', icon: 'search', disabled: !selectedSeries,
             title: selectedSeries ? '查看该系列构筑数量未齐的卡牌' : '请先选择一个扩展包系列',
-            run: () => showMissingCollection(missingFilters('all', selectedSeries),
+            run: () => showMissingCollection({ ...filters, ownership: 'incomplete' },
               filters.ownership === 'incomplete' ? null : { filters, page: currentPage }) },
         ]} />}
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
-    </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={cards}
-      onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))} onClear={() => setRefundSelections([])}
+    </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={filteredCards} quality={filters.quality}
+      onRemove={key => setRefundSelections(previous => previous.filter(entry => refundKey(entry) !== key))}
+      onClear={keys => setRefundSelections(previous => previous.filter(entry => !keys.has(refundKey(entry))))}
       onClose={closePanel} onCard={selectCard} onAdd={addRefund} onNotice={setNotice} />
-      : missingOpen ? <MissingPanel key={filters.set} set={filters.set} cards={result} quality={filters.quality}
+      : missingOpen ? <MissingPanel key={`${filters.set}-${filters.quality}`} set={filters.set} cards={result} quality={filters.quality} artMode={deckArtMode}
         onCard={selectCard} onClose={closePanel} /> : null}</div>}
     </main>
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}

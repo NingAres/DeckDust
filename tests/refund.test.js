@@ -5,6 +5,15 @@ import { fullRefundValue, refundPreview, refundDropCard, refundSelectionError } 
 const card = { dbfId: 1, rarity: 'COMMON', set: 'TGT', counts: [8, 3, 0, 0] };
 const selection = (dbfId, displayQuality = 'normal') => ({ dbfId, displayQuality });
 
+test('preview filters totals by scope and exact finish without dropping hidden selections', () => {
+  const selections = [selection(1), selection(1, 'golden'), selection(2, 'golden')];
+  const preview = refundPreview(selections, [card], 'golden');
+  assert.deepEqual(preview.rows.map(row => row.key), ['1-golden']);
+  assert.deepEqual([preview.keepDust, preview.allDust], [400, 1200]);
+  assert.equal(refundPreview(selections, [card], 'signature').allDust, 0);
+  assert.equal(refundPreview(selections, [card, { ...card, dbfId: 2 }]).rows.length, 3);
+});
+
 test('dragged cards resolve the displayed finish using current collection counts', () => {
   const dropped = refundDropCard(JSON.stringify({ dbfId: 1, quality: 'golden', counts: [999, 999] }), [card]);
   assert.equal(dropped.displayQuality, 'golden');

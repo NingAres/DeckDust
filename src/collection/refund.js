@@ -37,14 +37,14 @@ export function refundDropCard(raw, cards) {
 }
 
 /** Build preview rows from current ownership. Keep the playable quantity separately per finish. */
-export function refundPreview(selections, cards) {
+export function refundPreview(selections, cards, selectedQuality = '') {
   const byId = new Map(cards.map(card => [card.dbfId, card]));
   const unique = new Map(selections.map(entry => [refundKey(entry), entry]));
   const rows = [...unique.values()].flatMap(entry => {
     const card = byId.get(entry.dbfId);
     const quality = entry.displayQuality || 'normal';
     const index = QUALITIES.find((item) => item[0] === quality)?.[2];
-    if (!card || index === undefined) return [];
+    if (!card || index === undefined || (selectedQuality && quality !== selectedQuality)) return [];
     const count = card.counts?.[index] || 0;
     const unit = fullRefundValue(card, quality);
     const extra = Math.max(0, count - requiredCopies(card));

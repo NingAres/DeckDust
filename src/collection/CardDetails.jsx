@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Modal from '../components/Modal.jsx';
 import CardArt from '../packs/PackCardArt.jsx';
-import { bestQuality, CLASSES, QUALITIES, RARITIES, TYPES, SET_NAMES, requiredCopies, ownedCount, textOnly } from './model.js';
+import { bestQuality, CLASSES, QUALITIES, RARITIES, TYPES, SET_NAMES, requiredCopies, ownedCount, supportsQuality, textOnly } from './model.js';
 import PackArt from '../packs/PackArt.jsx';
 import ClassEmblem from '../components/ClassEmblem.jsx';
 
@@ -28,7 +28,7 @@ function CardDescription({ text = '' }) {
 }
 
 export default function CardDetails({ card, preferredQuality, onClose }) {
-  const [quality, setQuality] = useState(preferredQuality || bestQuality(card));
+  const [quality, setQuality] = useState(preferredQuality && supportsQuality(card, preferredQuality) ? preferredQuality : bestQuality(card));
   const classKeys = card.classes?.length ? card.classes : [card.cardClass || 'NEUTRAL'];
   const classNames = classKeys.map(key => CLASSES.find(([value]) => key === value)?.[1] || key).join(' / ');
   const classDisplayName = classKeys.length > 2 ? `多职业（${classKeys.length}）` : classNames;
@@ -44,7 +44,7 @@ export default function CardDetails({ card, preferredQuality, onClose }) {
           {card.durability !== undefined ? <div><dt>耐久度</dt><dd>{card.durability}</dd></div> : null}
         </dl>
         <h3>我的持有数量</h3>
-        <div className="quality-options" role="group" aria-label="卡面品质预览">{QUALITIES.map(([key, label, index]) =>
+        <div className="quality-options" role="group" aria-label="卡面品质预览">{QUALITIES.filter(([key]) => supportsQuality(card, key)).map(([key, label, index]) =>
           <button type="button" key={key} className={`quality-choice ${key}`} aria-pressed={quality === key} onClick={() => setQuality(key)}>
             <span>{label}</span><strong className={card.counts[index] > 0 ? 'has-copies' : 'no-copies'}>×{card.counts[index]}</strong>
           </button>)}

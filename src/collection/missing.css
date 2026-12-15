@@ -6,10 +6,4 @@
 .missing-summary > div > span, .missing-list h3 > span { display: flex; align-items: center; gap: 3px; }
 .missing-list h3 { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 12px 0 8px; color: #f5dfaf; font-size: 16px; }
 .missing-list h3 > span:last-child { color: #edd5a5; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.missing-list [data-rarity="LEGENDARY"] { --card-edge: #f39a32; }
-.missing-list [data-rarity="EPIC"] { --card-edge: #bd76ed; }
-.missing-list [data-rarity="RARE"] { --card-edge: #51a8e9; }
-.missing-list .missing-card { display: block; width: 100%; min-height: 40px; margin-bottom: 4px; padding: 0 0 0 10px; border: 2px solid var(--card-edge, #aba698); border-radius: 5px; transition: filter 160ms ease-in-out; }
-.missing-list .missing-card:hover { filter: brightness(1.2); }
-.missing-card.refund-card > span:last-child { grid-template-columns: minmax(0, 1fr) 36px; align-items: center; }
-.missing-card strong { display: grid; place-items: center; height: 38px; background: #20150dcc; color: #ffdb82; font-size: 15px; }
+.missing-panel .pack-symbol { position: relative; margin-right: 2px; }
