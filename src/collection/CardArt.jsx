@@ -32,9 +32,16 @@ export default function CardArt({ card, quality, detail = false, trim = false, o
   useEffect(() => {
     let current = true;
     setImage(null); setFailed(false); setBounds(null);
-    loadArt(card.id, quality).then(value => { if (current) setImage(value); }).catch(() => { if (current) setFailed(true); });
+    loadArt(card.id, quality).catch(() => current ? loadArt(card.id, 'strip') : null)
+      .then(value => { if (current) setImage(value); }).catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
   }, [card.id, quality]);
+  if (image?.quality === 'strip' || image?.quality === 'tile') {
+    return <div className="card-art"><div className="card-placeholder">
+      <span>{card.cost || 0}</span><img src={image.url} alt="" style={{ width: '100%', height: '30%', objectFit: 'cover' }} />
+      <strong>{card.name}</strong><small>插画预览</small>
+    </div></div>;
+  }
   return <div className={`card-art ${image ? 'loaded' : ''} ${failed ? 'art-unavailable' : ''}`}>
     {image ? <img src={image.url} alt={`${card.name}卡面`} draggable="false"
       onLoad={trim ? event => {

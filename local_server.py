@@ -107,29 +107,33 @@ class CardArtCache:
             file = self.root / f'{card_id}{suffixes[variant]}.png'
             if file.exists():
                 return file, variant
-            failed = file.with_suffix('.missing')
-            if failed.exists() and time.time() - failed.stat().st_mtime < 86400:
-                continue
-            with self.slots:
-                if file.exists():
-                    return file, variant
-                url = f'https://static.firestoneapp.com/cards/zhCN/512/{card_id}{suffixes[variant]}.png'
-                try:
-                    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-                    with urllib.request.urlopen(req, timeout=7) as response:
-                        content = response.read(4 * 1024 * 1024)
-                    if not content.startswith(b'\x89PNG\r\n\x1a\n'):
-                        continue
-                    with self.lock:
-                        temp = file.with_suffix('.tmp')
-                        temp.write_bytes(content)
-                        temp.replace(file)
-                    return file, variant
-                except urllib.error.HTTPError as error:
-                    if error.code == 404:
-                        failed.touch()
-                except (urllib.error.URLError, TimeoutError, OSError):
+            sources = [('missing', f'https://static.firestoneapp.com/cards/zhCN/512/{file.name}')]
+            if variant == 'normal':
+                sources.append(('render.missing', f'https://art.hearthstonejson.com/v1/render/latest/zhCN/512x/{file.name}'))
+            # A 404 is specific to one provider, not the card itself.
+            for marker, url in sources:
+                failed = file.with_suffix(f'.{marker}')
+                if failed.exists() and time.time() - failed.stat().st_mtime < 86400:
                     continue
+                with self.slots:
+                    if file.exists():
+                        return file, variant
+                    try:
+                        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                        with urllib.request.urlopen(req, timeout=7) as response:
+                            content = response.read(4 * 1024 * 1024)
+                        if not content.startswith(b'\x89PNG\r\n\x1a\n'):
+                            continue
+                        with self.lock:
+                            temp = file.with_suffix('.tmp')
+                            temp.write_bytes(content)
+                            temp.replace(file)
+                        return file, variant
+                    except urllib.error.HTTPError as error:
+                        if error.code == 404:
+                            failed.touch()
+                    except (urllib.error.URLError, TimeoutError, OSError):
+                        continue
         return None, 'normal'
 
 

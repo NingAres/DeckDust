@@ -22,7 +22,8 @@
 - 前端 `loadArt` 复用图片请求与对象 URL，同时最多执行 4 个取图任务。预加载任务优先级较低。
 - 后端对部分 404 图片记录 `.missing` 标记，在一天内避免重复请求同一缺图。
 - `prepareDeckArtwork` 缓存处理后的 URL，保留最多 32 项。无需裁切时直接复用原图，需要裁切时通过 Canvas 输出 PNG 数据 URL。
-- 图片缺失时保留卡名、费用和数量，横栏显示图片不可用提示。
+- 普通卡面首选源失败时尝试 `https://art.hearthstonejson.com/v1/render/latest/zhCN/512x/{cardId}.png`，备用源的 404 独立记录为 `.render.missing`。
+- 完整卡面请求失败时，收藏格改用横图并标注“插画预览”。横图和备用 JPEG 均失败时，`DeckStripArt` 从完整卡面上部裁取插画。两侧均失败才显示不可用提示，预览不覆盖原图缓存。
 
 ## 去白边与取景
 

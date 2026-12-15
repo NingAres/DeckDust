@@ -21,7 +21,7 @@ export default function MissingPanel({ set, cards, quality, onCard, onClose }) {
       {groups.map(({ rarity, count }) => <div key={rarity}><RarityLabel rarity={rarity} /><strong>{count}</strong></div>)}
     </div>
     <div className="refund-list missing-list" tabIndex={0} aria-label="缺卡明细">
-      {groups.filter(group => group.count).map(({ rarity, rows, count }) => <section key={rarity}>
+      {groups.filter(group => group.count).map(({ rarity, rows, count }) => <section key={rarity} data-rarity={rarity}>
         <h3><RarityLabel rarity={rarity} /><span>缺失 {count} 张</span></h3>
         {rows.map(({ card, missing }) => <button key={card.dbfId} type="button" className="refund-card missing-card"
           title={`${card.name} · 缺 ${missing} 张`} onClick={() => onCard(card)}>

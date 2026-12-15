@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { attachCollection, progress, filterAndSort, scopeCards, missingGroups } from '../src/collection/model.js';
 import { missingFilters } from '../src/collection-stats/model.js';
-import { buildCollectionSets, ownedKey, raritySegments, setsForMode, sum } from '../src/collection-stats/model.js';
+import { buildCollectionSets, ownedKey, raritySegments, setsForMode, sum, qualityMetrics } from '../src/collection-stats/model.js';
 
 const catalog = Array.from({ length: 27 }, (_, i) => ({ dbfId: i + 1, id: `CARD_${i}`, name: `Card ${i}`, set: 'BE', rarity: 'LEGENDARY' }));
 const slots = [[1, 1, 0, 0], [2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1],
@@ -10,6 +10,24 @@ const slots = [[1, 1, 0, 0], [2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 1, 0], [0, 0, 0,
 const collection = Object.fromEntries(slots.map((counts, i) => [String(i + 1), counts]));
 const attached = attachCollection(catalog, collection);
 const legendary = sets => sets.find(set => set.id === 'BE').rarities.find(row => row.key === 'legendary');
+
+test('quality metrics, missing search and sidebar agree for overlapping finishes and premium legendaries', () => {
+  const cards = attachCollection(['LEGENDARY', 'LEGENDARY', 'EPIC', 'RARE', 'COMMON']
+    .map((rarity, i) => ({ dbfId: i + 1, name: String(i), rarity, set: 'BE' })),
+    { 1: [0, 0, 1, 0], 2: [1, 0, 0, 1], 3: [1, 1, 0, 0], 4: [2, 0, 0, 0] });
+  const rows = buildCollectionSets(cards)[0].rarities;
+  for (const [quality, owned, normal, gold, missing, ids] of [
+    ['any', 4, 3, 3, 2, [5]], ['mixed', 4, 3, 3, 2, [5]],
+    ['normal', 3, 1, 2, 4, [1, 3, 5]], ['golden', 3, 2, 1, 5, [3, 4, 5]],
+  ]) {
+    const metrics = qualityMetrics(rows, quality);
+    assert.deepEqual([metrics.owned, metrics.normal, metrics.gold, metrics.missing], [owned, normal, gold, missing]);
+    const filters = missingFilters('standard', 'BE', quality);
+    const result = filterAndSort(cards, filters);
+    assert.deepEqual(result.map(c => c.dbfId), ids);
+    assert.equal(sum(missingGroups(result, filters.quality), 'count'), missing);
+  }
+});
 
 test('statistics search finds playable deficits, including single copies and combined finishes', () => {
   const cards = attachCollection(['LEGENDARY', 'LEGENDARY', 'EPIC', 'RARE', 'COMMON', 'COMMON', 'RARE']

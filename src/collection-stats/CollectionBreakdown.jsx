@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import PackSymbol from '../packs/PackSymbol.jsx';
 import Changing from './Changing.jsx';
-import { GOLD_COLORS, ownedKey, raritySegments, RARITIES, completion, number, sum } from './model.js';
+import { GOLD_COLORS, ownedKey, raritySegments, RARITIES, TOTAL_KEYS, qualityMetrics, completion, number, sum } from './model.js';
 
 export const QUALITIES = [['any', '全部品质'], ['normal', '普通卡'], ['golden', '金卡']];
 
@@ -88,17 +88,20 @@ function RarityDistribution({ rarities, quality }) {
 export default function CollectionBreakdown({ sets, title, quality, onQuality, showQualityControl = true, showGoldSegments, onShowGoldSegments, onShowMissing }) {
   const id = useId();
   const rarities = RARITIES.map((rarity, i) => ({ ...rarity,
-    ...Object.fromEntries(['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature', 'missingCopies'].map(key =>
+    ...Object.fromEntries(TOTAL_KEYS.map(key =>
       [key, sets.reduce((n, set) => n + (set.rarities[i][key] || 0), 0)])),
   })).filter(row => row.total > 0);
-  const total = sum(rarities, 'total'), any = sum(rarities, 'any');
+  const total = sum(rarities, 'total');
   const golden = quality === 'golden', mixed = quality === 'mixed', key = ownedKey(quality);
+  const { owned, normal, gold, missing } = qualityMetrics(rarities, quality);
+  const all = key === 'any', denominator = all ? total : owned;
+  const pool = golden ? '已拥有的金卡中' : '已拥有的普通卡中';
   return <>
     <div className="cs-metrics">
-      <Metric icon={<Icon name="collection" />} label="收藏完成度" owned={any} total={total} note="任一品质持有即计入" />
-      <Metric icon={<PackSymbol rarity="common" />} label="普通卡收藏" owned={sum(rarities, 'normal')} total={total} note="非金色版本" />
-      <Metric golden icon={<PackSymbol golden />} label="金卡收藏" owned={sum(rarities, 'golden')} total={total} note="含钻石、异画传说 · 种类去重" />
-      <div className="cs-metric cs-missing"><button className="cs-metric-icon cs-missing-icon" aria-label="查看构筑数量未齐的卡牌" title="查看构筑缺卡：传说不足 1 张，其他不足 2 张" onClick={onShowMissing}><Icon name="search" /></button><div><span>尚未拥有</span><Changing as="strong" valueKey={total - any}>{number(total - any)}<small> 种</small></Changing><p>构筑还缺 {number(sum(rarities, 'missingCopies'))} 张</p></div></div>
+      <Metric icon={<Icon name="collection" />} label={all ? '收藏完成度' : golden ? '金卡完成度' : '普通卡完成度'} owned={owned} total={total} note={all ? '任一品质持有即计入' : golden ? '含钻石、异画传说' : '仅统计普通版本'} />
+      <Metric icon={<PackSymbol rarity="common" />} label={all ? '普通卡收藏' : golden ? '同时有普通卡' : '仅有普通卡'} owned={normal} total={denominator} note={all ? '非金色版本' : pool} />
+      <Metric golden icon={<PackSymbol golden />} label={all ? '金卡收藏' : golden ? '仅有金卡' : '同时有金卡'} owned={gold} total={denominator} note={all ? '含钻石、异画传说 · 种类去重' : pool} />
+      <div className="cs-metric cs-missing"><button className="cs-metric-icon cs-missing-icon" aria-label="查看构筑数量未齐的卡牌" title="查看构筑缺卡：传说不足 1 张，其他不足 2 张" onClick={onShowMissing}><Icon name="search" /></button><div><span>尚未拥有</span><Changing as="strong" valueKey={total - owned}>{number(total - owned)}<small> 种</small></Changing><p>构筑还缺 {number(missing)} 张</p></div></div>
     </div>
     <div className="cs-analysis-heading"><div><h2>{title}<span>收藏分布</span></h2><StableText text={EXPLANATIONS[mixed ? 2 : golden ? 1 : 0]} variants={EXPLANATIONS} /></div>
       <>{showQualityControl ? <QualityTabs quality={quality} onQuality={onQuality} showGoldSegments={showGoldSegments} onShowGoldSegments={onShowGoldSegments} /> : null}</>

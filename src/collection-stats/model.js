@@ -8,10 +8,11 @@ export const RARITIES = [
   { key: 'epic', name: '史诗', color: '#8d5aa0' },
   { key: 'legendary', name: '传说', color: '#ba792a' },
 ];
-const TOTAL_KEYS = ['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature', 'missingCopies'];
+export const TOTAL_KEYS = ['total', 'any', 'normal', 'golden', 'goldenOnly', 'diamond', 'signature', 'both', 'missingCopies', 'normalMissing', 'goldenMissing'];
 
-export function missingFilters(scope, selected) {
+export function missingFilters(scope, selected, quality = 'any') {
   return { ...DEFAULT_FILTERS, ownership: 'incomplete', set: selected === 'all' ? '' : selected,
+    quality: quality === 'normal' || quality === 'golden' ? quality : '', statsGolden: quality === 'golden',
     format: scope === 'all' ? '' : `@${scope}` };
 }
 
@@ -35,12 +36,16 @@ export function buildCollectionSets(cards = []) {
     const signature = ownedCount(counted, 'signature') > 0;
     row.total++;
     row.missingCopies += missingCopies(counted);
+    row.normalMissing += missingCopies(counted, 'normal');
+    row.goldenMissing += missingCopies(counted, 'statsGolden');
     row.any += Number(ownedCount(counted) > 0);
     row.normal += Number(normal);
     row.goldenOnly += Number(golden);
     row.diamond += Number(diamond);
     row.signature += Number(signature);
-    row.golden += Number(golden || (card.rarity === 'LEGENDARY' && (diamond || signature)));
+    const hasGold = ownedCount(counted, 'statsGolden') > 0;
+    row.golden += Number(hasGold);
+    row.both += Number(normal && hasGold);
   }
   return [...sets.values()].sort((a, b) => compareSetsByRelease(a.id, b.id));
 }
@@ -54,6 +59,17 @@ export const number = value => value.toLocaleString('zh-CN');
 
 export const GOLD_COLORS = { free: '#b4a662', common: '#baa04d', rare: '#61a3af', epic: '#b47fba', legendary: '#e2ad40' };
 export const ownedKey = quality => quality === 'mixed' ? 'any' : quality;
+
+// For one finish, split its owned pool into exclusive and overlapping kinds.
+export function qualityMetrics(rows, quality) {
+  const key = ownedKey(quality);
+  const owned = sum(rows, key), both = sum(rows, 'both');
+  return {
+    owned, missing: sum(rows, key === 'any' ? 'missingCopies' : `${key}Missing`),
+    normal: key === 'any' ? sum(rows, 'normal') : key === 'normal' ? owned - both : both,
+    gold: key === 'any' ? sum(rows, 'golden') : key === 'golden' ? owned - both : both,
+  };
+}
 
 // Gold takes precedence when a type has both versions. The two visual pieces
 // form the existing union rather than adding duplicate normal and gold counts.

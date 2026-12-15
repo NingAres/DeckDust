@@ -11,15 +11,16 @@ export default function DeckStripArt({ card, mode = 'layered' }) {
     function load() {
       if (started) return;
       started = true;
-      loadArt(card.id, 'strip').catch(() => loadArt(card.id, 'tile'))
-        .then(image => prepareDeckArtwork(image.url, { stripType: card.type || 'SPELL' }))
+      // The strip endpoint already tries the tile. Crop the face only as a last resort.
+      loadArt(card.id, 'strip').catch(() => loadArt(card.id, card.displayQuality || 'normal'))
+        .then(image => prepareDeckArtwork(image.url, { stripType: card.type || 'SPELL', cardFace: !['strip', 'tile'].includes(image.quality) }))
         .then(url => { if (current) setState({ url }); })
         .catch(() => { if (current) setState({ failed: true }); });
     }
     const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { load(); observer.disconnect(); } }, { rootMargin: '80px' });
     observer.observe(ref.current);
     return () => { current = false; observer.disconnect(); };
-  }, [card.id, card.type]);
+  }, [card.id, card.type, card.displayQuality]);
   const focusY = card.type === 'MINION' || card.type === 'HERO' ? '24%' : '50%';
   return <span ref={ref} className={`strip-art-layer strip-art-layer--${mode}`} style={{ '--strip-focus-y': focusY }} aria-hidden="true">
     {state.url && mode === 'layered' && <>

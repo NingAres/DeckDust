@@ -43,7 +43,14 @@ export function textOnly(text = '') {
   return text.replace(/<[^>]*>/g, '').replace(/\[x\]/g, '').replace(/\$(\d+)/g, '$1').replace(/#(\d+)/g, '$1');
 }
 export function ownedCount(card, quality = '') {
+  if (quality === 'statsGolden') {
+    return ownedCount(card, 'golden') + (card.rarity === 'LEGENDARY' ? ownedCount(card, 'diamond') + ownedCount(card, 'signature') : 0);
+  }
   return quality ? card.counts[QUALITY_INDEX[quality]] : card.counts.slice(0, 4).reduce((sum, value) => sum + value, 0);
+}
+// Statistics group premium legendaries with gold; manual finish filters stay exact.
+export function countQuality(filters) {
+  return filters.statsGolden && filters.quality === 'golden' && filters.ownership === 'incomplete' ? 'statsGolden' : filters.quality;
 }
 export function bestQuality(card) {
   return ['diamond', 'signature', 'golden', 'normal'].find(key => ownedCount(card, key) > 0) || 'normal';
@@ -91,8 +98,9 @@ export function scopeCards(cards, filters) {
     terms.every(term => card.searchText.includes(term)));
 }
 export function filterAndSort(cards, filters) {
+  const quality = countQuality(filters);
   return cards.filter(card => {
-    const count = ownedCount(card, filters.quality);
+    const count = ownedCount(card, quality);
     if (filters.ownership === 'owned') return count > 0;
     if (filters.ownership === 'missing') return count < Number(filters.threshold);
     if (filters.ownership === 'incomplete') return count < requiredCopies(card);

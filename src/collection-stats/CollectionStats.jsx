@@ -45,7 +45,7 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
       <p className="cs-mode-note">{scope === 'standard' ? '标准：核心系列与当前轮换内的 2025、2026 年扩展包。' : scope === 'wild' ? '狂野：包含标准系列，以及历年扩展包、冒险与怀旧系列。' : '全部：项目卡库中的完整系列，包含核心、历年扩展包、冒险与活动卡牌。'}</p>
 
       <div className="cs-results">
-      <CollectionBreakdown sets={selectedSets} title={title} quality={chartQuality} onQuality={value => update({ quality: value })} showGoldSegments={showGoldSegments} onShowGoldSegments={value => update({ showGoldSegments: value })} onShowMissing={() => onShowMissing(missingFilters(scope, effectiveSelected))} />
+      <CollectionBreakdown sets={selectedSets} title={title} quality={chartQuality} onQuality={value => update({ quality: value })} showGoldSegments={showGoldSegments} onShowGoldSegments={value => update({ showGoldSegments: value })} onShowMissing={() => onShowMissing(missingFilters(scope, effectiveSelected, quality))} />
 
       <section className="cs-expansions" aria-labelledby="cs-expansions-title">
         <div className="cs-section-heading"><div><h2 id="cs-expansions-title">扩展包收藏进度</h2><p>点击柱状图或扩展包名称，在弹窗中查看该系列的收藏详情。</p></div><label><span className="sr-only">扩展包排序</span><select value={sort} onChange={event => update({ sort: event.target.value })}><option value="release">按发行顺序</option><option value="completion">按完成度排序</option><option value="missing">按缺失种类排序</option></select></label></div>
@@ -59,8 +59,8 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
         <div className="cs-chart-caption"><span><i />{QUALITIES.find(([key]) => key === quality)[1]}完成度{chartQuality === 'mixed' ? <><i className="cs-gold-key" />其中金色收藏</> : null}</span><span>同一口径 · 同一比例 · 不同系列</span></div>
 
         <div className="cs-table-scroll" role="region" aria-label="扩展包收藏明细，可横向滚动" tabIndex={0}><table className="cs-table"><thead><tr><th scope="col">扩展包</th><th scope="col">全部品质</th><th scope="col">普通卡</th><th scope="col" title="包含钻石与异画传说，按卡牌种类去重">金卡</th><th scope="col">尚未拥有</th><th scope="col">当前品质完成度</th></tr></thead><tbody>{sortedSets.map(set => {
-          const target = sum(set.rarities, 'total'), all = sum(set.rarities, 'any'), rate = completion(sum(set.rarities, key), target);
-          return <tr key={set.id} className={selected === set.id ? 'is-selected' : ''}><th scope="row"><button aria-haspopup="dialog" onClick={() => setDetailSet(set)}><PackArt set={set.name} /><span>{set.name}<small>{set.format === 'standard' ? '标准 / 狂野' : set.format === 'other' ? '活动系列' : '狂野'} · {target} 种</small></span><Icon name="right" /></button></th><td>{all}<small> / {target}</small></td><td>{sum(set.rarities, 'normal')}<small> / {target}</small></td><td className="cs-gold-number">{sum(set.rarities, 'golden')}<small> / {target}</small></td><td>{target - all}<small> 种</small></td><td><span className="cs-table-progress"><Meter owned={sum(set.rarities, key)} total={target} premium={chartQuality === 'mixed' ? sum(set.rarities, 'golden') : 0} /><Changing as="b" valueKey={rate}>{rate}%</Changing></span></td></tr>;
+          const target = sum(set.rarities, 'total'), all = sum(set.rarities, 'any'), current = sum(set.rarities, key), rate = completion(current, target);
+          return <tr key={set.id} className={selected === set.id ? 'is-selected' : ''}><th scope="row"><button aria-haspopup="dialog" onClick={() => setDetailSet(set)}><PackArt set={set.name} /><span>{set.name}<small>{set.format === 'standard' ? '标准 / 狂野' : set.format === 'other' ? '活动系列' : '狂野'} · {target} 种</small></span><Icon name="right" /></button></th><td>{all}<small> / {target}</small></td><td>{sum(set.rarities, 'normal')}<small> / {target}</small></td><td className="cs-gold-number">{sum(set.rarities, 'golden')}<small> / {target}</small></td><td>{target - current}<small> 种</small></td><td><span className="cs-table-progress"><Meter owned={current} total={target} premium={chartQuality === 'mixed' ? sum(set.rarities, 'golden') : 0} /><Changing as="b" valueKey={rate}>{rate}%</Changing></span></td></tr>;
         })}</tbody></table></div>
       </section>
       </div>
@@ -69,7 +69,7 @@ export default function CollectionStats({ cards, loading, error, onShowMissing, 
     {activeDetailSet ? <CollectionSetDialog set={activeDetailSet} initialQuality={quality} initialShowGoldSegments={showGoldSegments} onShowMissing={detail => {
       update({ ...detail, selected: activeDetailSet.id });
       setDetailSet(null);
-      onShowMissing(missingFilters(scope, activeDetailSet.id));
+      onShowMissing(missingFilters(scope, activeDetailSet.id, detail.quality));
     }} onClose={() => setDetailSet(null)} /> : null}
   </section>;
 }

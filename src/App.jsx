@@ -13,7 +13,7 @@ import SyncDialog from './collection/SyncDialog.jsx';
 import ProgressDialog from './collection/ProgressDialog.jsx';
 import MoreFilters from './collection/MoreFilters.jsx';
 import { request, syncResultMessage, chooseCollectionJson } from './collection/api.js';
-import { attachCollection, expandQualityCards, scopeCards, filterAndSort, progress, CLASSES, DEFAULT_FILTERS, PREFERENCE_KEY, loadFilters, SET_NAMES, validateImport } from './collection/model.js';
+import { attachCollection, expandQualityCards, scopeCards, filterAndSort, progress, countQuality, CLASSES, DEFAULT_FILTERS, PREFERENCE_KEY, loadFilters, SET_NAMES, validateImport } from './collection/model.js';
 const brand = '/assets/ui-skin/hearthstone-crest.png';
 import Decks from './decks/Decks.jsx';
 import DeckEditor from './decks/DeckEditor.jsx';
@@ -146,14 +146,19 @@ export default function App() {
   const result = useMemo(() => deckOnly ? scoped.filter(card => (!filters.quality || card.displayQuality === filters.quality)
     && (filters.ownership === 'owned' ? !card.deckMissing : ['missing', 'incomplete'].includes(filters.ownership) ? card.deckMissing > 0 : true))
     : expandQualityCards(filterAndSort(scoped, filters), filters.quality), [scoped, filters, deckOnly]);
-  const stats = useMemo(() => progress([...new Map(scoped.map(card => [card.dbfId, card])).values()], filters.quality), [scoped, filters.quality]);
+  const coverage = countQuality(filters);
+  const stats = useMemo(() => progress([...new Map(scoped.map(card => [card.dbfId, card])).values()], coverage), [scoped, coverage]);
   const sets = useMemo(() => [...new Set(catalog.map(card => card.set))].sort(compareSetsByRelease), [catalog]);
   const currentPage = Math.min(page, Math.max(0, Math.ceil(result.length / 10) - 1));
   const visible = result.slice(currentPage * 10, currentPage * 10 + 10);
   const nextPageCards = useMemo(() => result.slice((currentPage + 1) * 10, (currentPage + 2) * 10), [result, currentPage]);
   const updateFilters = useCallback(change => {
     if (['set', 'format', 'class'].some(key => key in change)) setAchievementScope(null);
-    setFilters(previous => ({ ...previous, ...change })); setPage(0);
+    setFilters(previous => {
+      const next = { ...previous, ...change };
+      if ('quality' in change || 'ownership' in change) delete next.statsGolden;
+      return next;
+    }); setPage(0);
   }, []);
   const showMissingCollection = useCallback(nextFilters => {
     setAchievementScope(null);

@@ -75,8 +75,8 @@ export function stripArtworkBounds(width, height, type) {
   const focusY = type === 'MINION' || type === 'HERO' ? .25 : .5;
   return { left: 0, top: Math.max(0, Math.min(height - cropHeight, Math.round(height * focusY - cropHeight / 2))), width, height: cropHeight };
 }
-export function prepareDeckArtwork(url, { stripType } = {}) {
-  const key = `${url}:${stripType || 'full'}`;
+export function prepareDeckArtwork(url, { stripType, cardFace = false } = {}) {
+  const key = `${url}:${stripType || 'full'}:${cardFace}`;
   if (preparedArt.has(key)) return preparedArt.get(key);
   const promise = new Promise(resolve => {
     const image = new Image();
@@ -88,7 +88,11 @@ export function prepareDeckArtwork(url, { stripType } = {}) {
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.drawImage(image, 0, 0);
         let bounds = artworkContentBounds(context.getImageData(0, 0, canvas.width, canvas.height), !!stripType);
-        if (stripType) {
+        if (cardFace) {
+          // Stay inside the illustration above the nameplate, away from mana and frame.
+          bounds = { left: Math.round(canvas.width * .28), top: Math.round(canvas.height * .225),
+            width: Math.round(canvas.width * .45), height: Math.round(canvas.height * .095) };
+        } else if (stripType) {
           const focus = stripArtworkBounds(bounds.width, bounds.height, stripType);
           bounds = { left: bounds.left + focus.left, top: bounds.top + focus.top, width: focus.width, height: focus.height };
         }

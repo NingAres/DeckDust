@@ -4,6 +4,8 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Fixed] 收藏统计与系列详情四项指标、缺卡查询和进度随品质切换，缺卡栏放大分组文字并按稀有度描边（`src/collection-stats/CollectionBreakdown.jsx:94`、`CollectionStats.jsx:48`、`model.js:13`、`src/App.jsx:149`、`src/collection/model.js:45`、`MissingPanel.jsx:24`、`missing.css:7`、`tests/collection-stats.test.js:12`）。
+- [Fixed] 普通卡面增加备用图源，收藏格与横版卡条在请求失败时互用插画（`local_server.py:110`、`src/collection/CardArt.jsx:35`、`src/decks/DeckStripArt.jsx:14`、`artwork.js:78`、`test_art_cache.py:12`、`docs/deck-strip-art.md:25`、`package.json:3`）。
 - [Fixed] 横版卡图可沿已识别的宽白带继续裁切，完整插画同步去除纯白边距内侧的压缩残边（`src/decks/artwork.js:33`、`tests/deck-artwork.test.js:24`、`docs/deck-strip-art.md:31`、`package.json:3`）。
 - [Fixed] 收藏统计查缺改用构筑数量，区分未拥有种类与构筑缺张。统计选择在本次运行内保留，从详情查缺后返回选中对应系列（`src/App.jsx:42`、`src/collection-stats/CollectionStats.jsx:14`、`CollectionSetDialog.jsx:12`、`CollectionBreakdown.jsx:101`、`model.js:13`）。
 - [Added] 指定系列查缺时显示分稀有度的缺卡侧栏、横版卡条与缺张数（`src/collection/MissingPanel.jsx:1`、`src/collection/missing.css:1`、`src/collection/model.js:59`、`tests/collection-stats.test.js:14`、`package.json:3`）。

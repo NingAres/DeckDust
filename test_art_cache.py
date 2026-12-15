@@ -9,6 +9,18 @@ from local_server import CardArtCache
 
 
 class StripArtCacheTests(unittest.TestCase):
+    def test_second_full_card_source_is_cached_as_normal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = CardArtCache(Path(directory))
+            png = b'\x89PNG\r\n\x1a\nfixture'
+            with patch('local_server.urllib.request.urlopen', side_effect=[
+                    urllib.error.URLError('offline'), io.BytesIO(png)]) as fetch:
+                file, quality = cache.get('BE_013', 'normal')
+                self.assertEqual(quality, 'normal')
+                self.assertEqual(file.read_bytes(), png)
+                self.assertIn('/render/latest/zhCN/512x/BE_013.png', fetch.call_args.args[0].full_url)
+                self.assertEqual(cache.cached('BE_013', 'normal'), (file, 'normal'))
+
     def test_horizontal_art_is_cached_separately_from_original_art(self):
         with tempfile.TemporaryDirectory() as directory:
             cache = CardArtCache(Path(directory))
