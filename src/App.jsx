@@ -66,10 +66,14 @@ export default function App() {
   const addRefund = useCallback(card => {
     const message = refundSelectionError(card, refundSelections);
     if (message) { setNotice(message); return; }
-    setRefundSelections(previous => previous.some(entry => refundKey(entry) === refundKey(card)) ? previous
-      : [...previous, { dbfId: card.dbfId, displayQuality: card.displayQuality || 'normal' }]);
-    setSidePanel('refund');
-  }, [refundSelections]);
+    const add = () => {
+      setRefundSelections(previous => previous.some(entry => refundKey(entry) === refundKey(card)) ? previous
+        : [...previous, { dbfId: card.dbfId, displayQuality: card.displayQuality || 'normal' }]);
+      setSidePanel('refund');
+    };
+    if (refundOpen) add();
+    else transitionPanel(add);
+  }, [refundSelections, refundOpen]);
   const filtersBeforeBuild = useRef(null);
   const mainSyncFile = useRef(null);
   const syncInFlight = useRef(false);
@@ -196,9 +200,10 @@ export default function App() {
     } else updateFilters({ ownership: '' });
   }
   function toggleRefundPanel() {
-    if (refundOpen) closePanel();
-    else if (missingOpen) transitionPanel(() => { cancelMissing(); setSidePanel('refund'); });
-    else setSidePanel('refund');
+    transitionPanel(() => {
+      if (missingOpen) cancelMissing();
+      setSidePanel(refundOpen ? null : 'refund');
+    });
   }
   function closePanel() {
     transitionPanel(() => setSidePanel(null));
@@ -311,7 +316,7 @@ export default function App() {
         <span>已拥有 <b>{stats.ownedTypes.toLocaleString()}</b> / {stats.types.toLocaleString()} 种 <em>构筑 {stats.percent}%</em></span>
         <span className="progress-track"><span style={{ width: `${stats.percent}%` }} /></span>
       </button></>}
-      {view === 'collection' && canShowMissing && !missingOpen && <button type="button" className="simple-button refund-reopen" onClick={() => setSidePanel('missing')}>缺卡清单</button>}
+      {view === 'collection' && canShowMissing && !missingOpen && <button type="button" className="simple-button refund-reopen" onClick={() => transitionPanel(() => setSidePanel('missing'))}>缺卡清单</button>}
       {view === 'collection' && !building && refundSelections.length > 0 && <button type="button" className="simple-button refund-reopen" aria-expanded={refundOpen} onClick={toggleRefundPanel}>预分解 · {refundSelections.length}</button>}
       {collectionTool ? <div className="sync-control"><div className="sync-time-copy"><span>最近同步</span><time className="last-sync-time" dateTime={snapshot.meta.importedAt || undefined} title={snapshot.meta.importedAt ? `最近同步：${new Date(snapshot.meta.importedAt).toLocaleString('zh-CN')}` : '尚未同步'}>
           <span className="sync-time-full">{snapshot.meta.importedAt ? new Date(snapshot.meta.importedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '尚未同步'}</span>
@@ -344,8 +349,8 @@ export default function App() {
           missingOpen ? { label: '取消展示缺卡', icon: 'search', run: () => transitionPanel(cancelMissing) } :
           { label: '展示缺卡', icon: 'search', disabled: !selectedSeries,
             title: selectedSeries ? '查看该系列构筑数量未齐的卡牌' : '请先选择一个扩展包系列',
-            run: () => showMissingCollection({ ...filters, ownership: 'incomplete' },
-              filters.ownership === 'incomplete' ? null : { filters, page: currentPage }) },
+            run: () => transitionPanel(() => showMissingCollection({ ...filters, ownership: 'incomplete' },
+              filters.ownership === 'incomplete' ? null : { filters, page: currentPage })) },
         ]} />}
       <Filters filters={filters} sets={sets} total={result.length} onChange={updateFilters} onMore={() => setModal('filters')} />
     </section>{building ? <DeckEditor controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onCard={selectDeckCard} onFinish={finishBuilding} artMode={deckArtMode} /> : refundOpen ? <RefundPanel selections={refundSelections} cards={filteredCards} quality={filters.quality}

@@ -1,5 +1,5 @@
 /* Motion in Deck Dust uses the app's authored timings, independent of system or browser motion preferences. */
-/* Keep the collection and sidebar independent while the grid expands.
+/* Keep the collection and sidebar independent while the grid resizes.
    Clearing a list crossfades its old and new contents in the same panel. */
 #content-grid > #collection-view { view-transition-name: collection-book; }
 #content-grid > .refund-panel { view-transition-name: refund-panel; }
@@ -9,6 +9,10 @@
 ::view-transition-group(missing-panel) {
   animation-duration: 240ms;
   animation-timing-function: ease-in-out;
+}
+::view-transition-new(refund-panel):only-child,
+::view-transition-new(missing-panel):only-child {
+  animation: collection-panel-exit 240ms ease-in-out reverse both;
 }
 ::view-transition-old(refund-panel):only-child,
 ::view-transition-old(missing-panel):only-child {
