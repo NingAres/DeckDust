@@ -21,6 +21,7 @@
 .refund-card>span:last-child{position:relative;z-index:2;display:grid;gap:4px;text-shadow:0 1px 3px #000}
 .refund-card>.refund-card-info:last-child{grid-template-columns:19px minmax(0,1fr);align-items:center;column-gap:7px}
 .refund-card-info .pack-symbol{position:relative}
+.refund-card .strip-art-layer .strip-art-status{position:absolute;bottom:1px;right:2px;background:#21160ee6;color:#efd9ad;font-size:10px;z-index:2}
 .refund-card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.refund-card small{grid-column:2;font-size:11px;color:#e0c89e}
 .refund-remove{border:0;background:#392b20;color:#e3cda6;padding:5px}.refund-remove:hover{background:#643e29}
 .refund-row-totals{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 8px;border-top:1px solid #a5824b55;font-size:11px;color:#ccb48a}.refund-row-totals strong{display:flex;align-items:center;gap:3px;color:#f5d488;font-variant-numeric:tabular-nums}

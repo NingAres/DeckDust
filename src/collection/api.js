@@ -84,6 +84,17 @@ export function loadArt(id, quality, prefetch = false) {
   return task;
 }
 
+// The generic strip has no finish variants. A signature print has different artwork.
+export async function loadStripArt(id, quality) {
+  if (quality === 'signature') {
+    const face = await loadArt(id, quality).catch(() => null);
+    if (face?.quality === 'signature') return face;
+    // A server-side fallback to normal is not a signature face.
+    return face ? loadArt(id, 'strip').catch(() => face) : loadArt(id, 'strip');
+  }
+  return loadArt(id, 'strip').catch(() => loadArt(id, quality));
+}
+
 export function prefetchArt(cards, quality) {
   for (const card of cards) {
     const cardQuality = card.displayQuality || quality;

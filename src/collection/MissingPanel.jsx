@@ -27,7 +27,7 @@ export default function MissingPanel({ set, cards, quality, artMode, onCard, onC
       {groups.filter(group => group.count).map(({ rarity, rows, count }) => <section key={rarity} data-rarity={rarity}>
         <h3><RarityLabel rarity={rarity} quality={quality} /><span>缺失 {count} 张</span></h3>
         {rows.map(({ card, missing }) => <DeckCardRow key={card.dbfId} card={card} artMode={artMode}
-          quality={quality || 'normal'} count={missing} missing={!quality || quality === 'normal'}
+          quality={quality || 'normal'} count={missing}
           aria-label={`${card.name}，缺 ${missing} 张，查看详情`} title={`${card.name} · 缺 ${missing} 张`}
           onClick={() => onCard(card)} />)}
       </section>)}

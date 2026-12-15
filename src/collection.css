@@ -128,7 +128,6 @@ body,button,input,select,textarea{font-variant-numeric:lining-nums tabular-nums;
 #collection-view .quality-golden{--finish-edge:#f4cb5b}
 #collection-view .quality-diamond{--finish-edge:#96eaff}
 #collection-view .quality-signature{--finish-edge:#39bca6}
-#collection-view .card:is(.quality-golden,.quality-diamond,.quality-signature) .owned{border-color:var(--finish-edge);color:var(--finish-edge)}
 #collection-view .card.unowned:is(.quality-golden,.quality-diamond,.quality-signature) .card-art{filter:brightness(.78) drop-shadow(0 0 3px var(--finish-edge))}
 .card-detail-modal .card-details .quality-options{display:flex;flex-wrap:wrap}
 .card-detail-modal .quality-choice{flex:1 1 72px}

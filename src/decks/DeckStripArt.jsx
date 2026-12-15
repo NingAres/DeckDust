@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadArt } from '../collection/api.js';
+import { loadStripArt } from '../collection/api.js';
 import { prepareDeckArtwork } from './artwork.js';
 
 export default function DeckStripArt({ card, mode = 'layered', quality = card.displayQuality || 'normal' }) {
@@ -11,10 +11,14 @@ export default function DeckStripArt({ card, mode = 'layered', quality = card.di
     function load() {
       if (started) return;
       started = true;
-      // The strip endpoint already tries the tile. Crop the face only as a last resort.
-      loadArt(card.id, 'strip').catch(() => loadArt(card.id, quality))
-        .then(image => prepareDeckArtwork(image.url, { stripType: card.type || 'SPELL', cardFace: !['strip', 'tile'].includes(image.quality) }))
-        .then(url => { if (current) setState({ url }); })
+      loadStripArt(card.id, quality)
+        .then(async image => {
+          const url = await prepareDeckArtwork(image.url, {
+            stripType: card.type || 'SPELL',
+            cardFace: ['strip', 'tile'].includes(image.quality) ? false : image.quality,
+          });
+          if (current) setState({ url, fallback: quality === 'signature' && image.quality !== quality });
+        })
         .catch(() => { if (current) setState({ failed: true }); });
     }
     const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { load(); observer.disconnect(); } }, { rootMargin: '80px' });
@@ -29,7 +33,7 @@ export default function DeckStripArt({ card, mode = 'layered', quality = card.di
       </span>
     </>}
     {state.url && mode !== 'layered' && <img className="strip-art" src={state.url} alt="" onError={() => setState({ failed: true })} />}
-    {state.failed && <span className="strip-art-status">插画暂不可用</span>}
+    {(state.failed || state.fallback) && <span className="strip-art-status">{state.failed ? '插画暂不可用' : '普通插画预览'}</span>}
   </span>;
 }
 

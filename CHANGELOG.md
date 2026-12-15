@@ -4,6 +4,8 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。
 
+- [Fixed] 异画横条优先取真实异画，普通插画回退加注说明（`src/collection/api.js:87`、`src/decks/DeckStripArt.jsx:14`、`artwork.js:91`、`Compare.jsx:90`、`DeckSideboardPopover.jsx:32`、`src/collection/refund.css:24`、`tests/art-queue.test.js:4`）。
+- [Fixed] 恢复收藏数量标签原色与普通缺卡横条亮度，右键菜单打开时不预选操作（`src/collection.css:127`、`src/collection/MissingPanel.jsx:30`、`src/packs/RecordContextMenu.jsx:13`、`packs-refinements.css:572`）。
 - [Fixed] 缺卡与构筑共用横条，默认灰显，边框仅表示品质；分组图标、名称、卡面与预分解清单和收益随筛选更新（`src/decks/DeckCardRow.jsx:4`、`DeckEditor.jsx:90`、`DeckStripArt.jsx:5`、`src/App.jsx:150`、`src/collection/MissingPanel.jsx:8`、`missing.css:9`、`RefundPanel.jsx:38`、`refund.js:40`、`refund.css:19`、`tests/refund.test.js:8`）。
 - [Fixed] 钻石按传说子集、异画按逐卡标记筛选，详情只展示可用品质（`scripts/update-card-finishes.py:1`、`src/collection/card-finishes.js:1`、`model.js:58`、`CardDetails.jsx:31`、`src/collection.css`、`tests/collection-model.test.js:62`、`package.json:3`）。
 - [Changed] 收藏背景菜单置顶全额预分解；移除卡牌时其余行平滑补位，清空清单、取消预览、取消展示缺卡及关闭侧栏时衔接过渡（`src/App.jsx:199`、`src/collection/RefundPanel.jsx:13`、`src/collection/panelMotion.js:5`、`src/motion.css:2`）。

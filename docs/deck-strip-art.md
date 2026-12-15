@@ -12,7 +12,7 @@
 | 横图备用图、英雄头像 | `tile` | `https://art.hearthstonejson.com/v1/256x/{cardId}.jpg` | JPEG，解码后按卡牌类型截取横向区域 |
 | 完整卡面 | `normal`、`golden`、`diamond`、`signature` | `https://static.firestoneapp.com/cards/zhCN/512/{cardId}{suffix}.png` | PNG，suffix 分别为空、`_golden`、`_diamond`、`_signature`，特殊品质缺图时尝试普通卡面 |
 
-`cardId` 为上游卡牌标识。PNG 导出取图时也会尝试 DBF ID。横版插画本身不区分金色等品质，品质通过横栏边框、数量颜色等 UI 元素表达。
+`cardId` 为上游卡牌标识。PNG 导出取图时也会尝试 DBF ID。通用横图不区分品质。界面横条由 `loadStripArt` 为异画优先请求 `signature` 卡面，确认返回品质后截取卡框内的宽幅插画（左 22%、上 28.5%、宽 60%、高 16%）。异画缺失时回退到通用横图或普通卡面，并标明“普通插画预览”。
 
 本地服务用 `X-Art-Quality` 返回实际图片类型。`strip` 回退到 `tile` 时返回 JPEG 和实际类型，调用方根据实际解码结果处理。
 

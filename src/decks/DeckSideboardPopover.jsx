@@ -29,7 +29,7 @@ export default function DeckSideboardPopover({ ownerId, anchor, controller, card
         onClick={() => { if (!controller.busy) controller.removeSideboard(item.id, ownerId); }}
         onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (!controller.busy) controller.removeSideboard(item.id, ownerId); } }}
         onContextMenu={event => { event.preventDefault(); if (card) onCard({ ...card, displayQuality: quality }); }}>
-        {card && <DeckStripArt card={card} mode={artMode} />}
+        {card && <DeckStripArt card={card} quality={quality} mode={artMode} />}
         <b className="cost">{card?.cost ?? '?'}</b>
         <span className="card-name">{card?.name || `卡牌 #${item.id}`}</span>
         <span className="deck-count">×{count}</span>

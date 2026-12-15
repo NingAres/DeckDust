@@ -87,12 +87,19 @@ export function prepareDeckArtwork(url, { stripType, cardFace = false } = {}) {
         canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.drawImage(image, 0, 0);
-        let bounds = artworkContentBounds(context.getImageData(0, 0, canvas.width, canvas.height), !!stripType);
-        if (cardFace) {
+        let bounds;
+        if (cardFace === 'signature') {
+          // Full-bleed signature art extends lower and wider than the normal portrait.
+          bounds = { left: Math.round(canvas.width * .22), top: Math.round(canvas.height * .285),
+            width: Math.round(canvas.width * .60), height: Math.round(canvas.height * .16) };
+        } else if (cardFace) {
           // Stay inside the illustration above the nameplate, away from mana and frame.
           bounds = { left: Math.round(canvas.width * .28), top: Math.round(canvas.height * .225),
             width: Math.round(canvas.width * .45), height: Math.round(canvas.height * .095) };
-        } else if (stripType) {
+        } else {
+          bounds = artworkContentBounds(context.getImageData(0, 0, canvas.width, canvas.height), !!stripType);
+        }
+        if (!cardFace && stripType) {
           const focus = stripArtworkBounds(bounds.width, bounds.height, stripType);
           bounds = { left: bounds.left + focus.left, top: bounds.top + focus.top, width: focus.width, height: focus.height };
         }

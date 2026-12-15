@@ -1,6 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+test('signature rows prefer their own face even when the ordinary strip is cached', async t => {
+  t.mock.method(globalThis, 'fetch', async url => {
+    const quality = url.includes('/strip') ? 'strip' : url.includes('JAIL_123') ? 'signature' : 'normal';
+    return new Response(new Blob([quality]), { headers: { 'X-Art-Quality': quality } });
+  });
+  const { loadStripArt } = await import('../src/collection/api.js?signature-strip');
+  const regular = await loadStripArt('JAIL_123', 'golden');
+  const alternate = await loadStripArt('JAIL_123', 'signature');
+  assert.equal(regular.quality, 'strip');
+  assert.equal(alternate.quality, 'signature');
+  assert.notEqual(regular.url, alternate.url);
+  assert.equal((await loadStripArt('NO_SIGNATURE', 'signature')).quality, 'strip');
+});
+
 test('a locally cached image bypasses occupied remote-download slots', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async url => {
