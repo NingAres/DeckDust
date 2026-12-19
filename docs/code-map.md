@@ -57,11 +57,11 @@
 
 | 修改目标 | 文件与关键符号 |
 |---|---|
-| 列表、导入、复制 | `Decks.jsx` 在标题行用 `deck-tabs` 切换“导入的套牌”和“游戏内套牌”，`deck-tab-panel` 只展示当前列表并复用 `DeckCard`；标签切换经 `useComparisonMotion.js` 的可中断淡出／上移动画。游戏内卡片仅保留复制、导出、转发操作，两个页签的刷新按钮都用 `is-refreshing` 高亮旋转并至少持续 700ms。复制经 `clipboard.js` 的 `writeClipboardText` 依次尝试选区复制、Clipboard API 与 `POST /api/clipboard` → [clipboard_service.py](../clipboard_service.py) 的 `write_clipboard_text` 写入本机系统剪贴板。`DeckDialogs.jsx`；[model.js](../src/decks/model.js) 的 `parseDeckFile`、`decodeDeck`、`encodeDeck`、`deckClipboardText`。代码不携带品质，JSON 保留分品质数量。 |
+| 列表、导入、复制 | `Decks.jsx` 在标题行用 `deck-view-switch` 与 `deck-view-option` 两个可点击标题区切换“导入的套牌”和“游戏内套牌”，各自展示英文眉题、标题、说明和数量，右侧 `deck-library-actions` 保持文件夹、刷新、导入套牌、新建套牌；`deck-tab-panel` 只展示当前列表并复用 `DeckCard`。标题切换经 `useComparisonMotion.js` 的可中断淡出／上移动画；刷新时 `refreshActive` 调用 `replayRefresh`（`useComparisonMotion` 的 `replay`）经 `deck-refresh-surface` 复用同一淡出／淡入过渡，图标用 `is-refreshing` 高亮旋转并至少持续 700ms。游戏内卡片仅保留复制、导出、转发操作。复制经 `clipboard.js` 的 `writeClipboardText` 依次尝试选区复制、Clipboard API 与 `POST /api/clipboard` → [clipboard_service.py](../clipboard_service.py) 的 `write_clipboard_text` 写入本机系统剪贴板。`DeckDialogs.jsx`；[model.js](../src/decks/model.js) 的 `parseDeckFile`、`decodeDeck`、`encodeDeck`、`deckClipboardText`。代码不携带品质，JSON 保留分品质数量。 |
 | 游戏日志解析 | `game_decks.py` 的 `parse_decks_log` 取最新完整 `Deck Contents Received:` 列表，按 `Deck ID` 去重，后续带名称的单套牌事件更新已有编号，忽略空名称临时套牌；`GameDeckLog.read` 返回 `found/status/message/source/modifiedAt/decks/skipped`。不轮询、不持久化日志套牌。转发顺序由 `deck_game_order` 表保存，旧副本通过 `POST /api/decks/game-order` 校正；回归见 `test_deck_service.py`、`tests/game-decks.test.js`、`test_clipboard_service.py`、`tests/clipboard.test.js`。 |
 | 组牌、备选牌 | `DeckEditor.jsx`、`DeckSideboardPopover.jsx` 复用收藏网格；`model.js` 的 `DECK_RULES`、`allocateDeckVariants`、`addDeckCard`、`addSideboardCard`、`deckStats` 管限制、分配与缺卡。 |
 | 插画、导出 | `DeckClassArt.jsx`、`DeckStripArt.jsx` → `artwork.js` 裁切；`artPreferences.js` 保存模式。`deckPngExport.js` 的 `exportDeckPng` 绘图；`collection/api.js` 的 `saveDeckExport` 与服务端 `/api/deck-exports` 处理落盘。样式 `decks.css`。 |
-| 对比 | `CompareTools.jsx` 切换 `Compare.jsx` 和 `packs/PackCompare.jsx`；`useComparisonMotion.js` 也供成就页使用。样式 `compare-tools.css`、`compare.css`。 |
+| 对比 | `CompareTools.jsx` 切换 `Compare.jsx` 和 `packs/PackCompare.jsx`；`useComparisonMotion.js`（含列表刷新 `replay`）也供成就页与套牌刷新使用。样式 `compare-tools.css`、`compare.css`。 |
 
 ## 开包
 

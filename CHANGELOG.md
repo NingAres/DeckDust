@@ -12,6 +12,8 @@
 - [Fixed] “我的套牌”顶栏改为不换行单行网格，两个页签均分标题与右侧操作区之间的剩余空间；窄屏收起标题说明区，保持文件夹、刷新、导入套牌、新建套牌原位。导入的套牌与游戏内套牌刷新均保留至少 700ms 高亮旋转反馈（`src/decks/Decks.jsx`、`src/decks/decks.css`、`src/decks/useDecks.js`、`package.json:3`）。
 - [Fixed] 转发游戏内套牌时保存游戏列表顺序，导入的套牌按该顺序置前；已转发的旧副本读取后自动校正顺序（`deck_service.py`、`local_server.py`、`src/decks/gameDecks.js`、`src/decks/useDecks.js`、`test_deck_service.py`、`tests/game-decks.test.js`）。
 - [Fixed] 网页端复制卡组代码依次尝试选区复制、Clipboard API 和本机回环 `/api/clipboard`，浏览器拒绝剪贴板权限时也能写入系统剪贴板（`src/decks/clipboard.js`、`src/decks/Decks.jsx`、`clipboard_service.py`、`local_server.py`、`tests/clipboard.test.js`、`test_clipboard_service.py`、`package.json:3`）。
+- [Fixed] “我的套牌”顶栏按确认稿改为两个可点击标题区，各自保留英文眉题、标题、说明与套牌数，以弱化竖线分隔并移除页签条样式；文件夹、刷新、导入套牌与新建套牌全部固定在右侧原位，窄屏隐藏说明与数量但保持单行（`src/decks/Decks.jsx`、`src/decks/decks.css`、`package.json:3`）。
+- [Fixed] 刷新套牌时除图标旋转外，下方当前套牌列表也复用统一列表过渡先淡出上移、再自下淡入，至少 700ms 的刷新反馈保持不变（`src/decks/useComparisonMotion.js`、`src/decks/Decks.jsx`、`src/decks/decks.css`、`package.json:3`）。
 
 ## 2026-12-15
 
