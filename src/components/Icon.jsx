@@ -30,6 +30,7 @@ const paths = {
   filter: <><path d="M3 5h18M6 12h12M9 19h6"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/></>,
   build: <><path d="m14.5 6.5 3-3a5 5 0 0 1-6.8 6.8L5 16l3 3 5.7-5.7a5 5 0 0 1 6.8-6.8l-3 3z"/><path d="m4 17-1 1 3 3 1-1"/></>,
   export: <><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></>,
+  forward: <><path d="M14 5l7 7-7 7"/><path d="M21 12H8a5 5 0 0 0-5 5v2"/></>,
   copy: <><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></>,
   trash: <><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></>,
 };

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-19
+
+维护者：OpenCode（deepseek-v4.1-flash）。历史维护者：Codex、TRAE。
+
+- [Added] “我的套牌”顶栏新增“导入的套牌”与“游戏内套牌”可点击页签，下方仅展示当前页签的卡组列表，切换时复用可中断的柔和淡出／上移动画；保留文件夹、刷新、导入套牌、新建套牌的原有位置（`src/decks/Decks.jsx`、`src/decks/decks.css`、`package.json:3`）。
+- [Added] 新增 `GET /api/game-decks`：读取最新炉石会话的 `Decks.log`，解析最新完整套牌列表并按 Deck ID 去重更新，忽略空名称临时套牌；启动只读一次，在“游戏内套牌”页签点击刷新时重读（`game_decks.py`、`local_server.py`、`src/decks/useDecks.js`）。游戏内套牌不显示日志来源、更新时间及读取位置说明。
+- [Added] 游戏内套牌卡片保留复制、导出与转发操作；转发以 `game-{deckId}` 保存到导入的套牌，再次转发更新同一份本地副本（`src/decks/gameDecks.js`、`src/components/Icon.jsx`）。
+- [Fixed] 刷新按钮在重读期间显示旋转动画，即使本地请求瞬间完成也保持至少 700ms 可见反馈（`src/decks/useDecks.js`、`src/decks/decks.css`）。
+- [Added] 补充日志解析、API 路由与前端归一化/转发测试（`test_game_decks.py`、`tests/game-decks.test.js`）。
+
 ## 2026-12-15
 
 维护者：OpenCode（GPT-6.3 Astra）。历史维护者：Codex、TRAE。

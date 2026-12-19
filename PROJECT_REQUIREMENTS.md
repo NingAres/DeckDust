@@ -46,6 +46,10 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 
 ## Decks
 
+- The decks page puts Imported Decks and In-Game Decks as clickable tabs in the heading row, and the card list below shows only the active tab. Keep the folder, refresh, Import Deck and New Deck controls in their original heading positions. Switching tabs uses the app's interruptible fade/slide transition while the tabs stay stationary. Reuse the existing card, statistics, class-art and action patterns.
+- In-Game Decks come only from the latest game session's `Decks.log`. Read it once when the app opens, then reread only when the user clicks the refresh button in the heading row while the In-Game tab is active; do not poll. The refresh control must show a visible spinning animation during the reread. Do not display the log source, log update time or explanatory text about where the game decks are read from.
+- Parse the latest complete `Deck Contents Received:` list, update existing Deck IDs from later named single-deck events, ignore empty-name temporary arena decks, and deduplicate by Deck ID. Decode construction with the existing `decodeDeck` parser.
+- In-Game deck cards expose only copy, export and forward actions. Forward saves the deck into Imported Decks using the stable local ID `game-{deckId}`, so forwarding again updates that local copy; the game log itself is never modified and game decks are not stored separately.
 - Summarize entries by DBF ID and preserve per-quality counts in JSON exports. Deck codes do not encode quality.
 - For deck progress, count one copy for legendary cards and two for other cards. Exclude hero skins, mercenaries and Classic duplicates from the denominator; reprints with different DBF IDs remain separate.
 - New or imported decks use the collection view for adding cards. Assign owned variants using current collection counts and show missing quantities clearly.

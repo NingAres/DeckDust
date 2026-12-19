@@ -9,6 +9,7 @@ import PackCardArt from '../packs/PackCardArt.jsx';
 import { request, saveDeckExport } from '../collection/api.js';
 import { exportDeckPng } from './deckPngExport.js';
 import RecordContextMenu from '../packs/RecordContextMenu.jsx';
+import useComparisonMotion from './useComparisonMotion.js';
 import './decks.css';
 
 function DustBreakdown({ kind, value, entries, craftEntries = [], loading }) {
@@ -159,8 +160,32 @@ function DustBreakdown({ kind, value, entries, craftEntries = [], loading }) {
   </div>;
 }
 
+function DeckCard({ deck, cards, cardReferences, loading, selected = false, onContextMenu, nameNode, actions, className = '' }) {
+  const stats = deckStats(deck, cards), cls = deckClass(deck, [...cards, ...cardReferences]);
+  const ownershipState = stats.missing > 0 ? 'is-missing' : stats.owned >= stats.limit ? 'is-complete' : 'is-partial';
+  return <article className={`saved-card ${selected ? 'selected' : ''} ${className}`.trim()} onContextMenu={onContextMenu}>
+    <DeckClassArt cardId={cardReferences.find(card => card.dbfId === deck.hero)?.id || HERO_ART[cls]} fallbackCardId={HERO_ART[cls]} className="saved-class-art" />
+    <header className="saved-head"><ClassEmblem cardClass={cls} /><div className="saved-title">
+      <div className="saved-title-line">{nameNode || <h3>{deck.name}</h3>}<div className="saved-tags" aria-label="卡组模式与进度">
+        <span className={`saved-tag saved-tag-format format-${deck.format}`}>{FORMATS[deck.format]}</span>
+        <span className={`saved-tag saved-tag-progress ${ownershipState}`}
+          aria-label={stats.missing > 0 ? `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张，缺少 ${stats.missing} 张` : `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张`}
+          title={stats.missing > 0 ? `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张，缺少 ${stats.missing} 张` : `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张`}>
+          {stats.owned}/{stats.limit}
+        </span>
+      </div></div>
+    </div></header>
+    <div className="dust-grid"><DustBreakdown kind="missing" value={stats.dust} entries={stats.missingCards} loading={loading} /><DustBreakdown kind="golden" value={stats.fullDust} entries={stats.goldenCards} craftEntries={stats.goldenCraftCards} loading={loading} /></div>
+    <div className="saved-actions">{actions}</div>
+  </article>;
+}
+
 export default function Decks({ cards, cardReferences = [], loading, collectionError = '', onRetryCollection, controller, onNotice }) {
-  const { decks, draft, ready, busy, refreshing, refreshDecks, error, setDialog } = controller;
+  const {
+    decks, draft, ready, busy, refreshing, refreshDecks, error, setDialog,
+    gameDecks, gameMeta, gameLoading, gameRefreshing, gameError, refreshGameDecks,
+  } = controller;
+  const [tab, setTab, stageRef] = useComparisonMotion('imported');
   const [contextMenu, setContextMenu] = useState(null);
   const [renaming, setRenaming] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -224,47 +249,76 @@ export default function Decks({ cards, cardReferences = [], loading, collectionE
     try { await request('deck-exports/open', {}); }
     catch (error) { onNotice(error.message || '无法打开套牌导出文件夹。'); }
   }
-  if (unavailableMessage) return <section className="cs-workspace deck-unavailable" aria-label="我的套牌记录"><div className="paper cs-paper">
+  if (unavailableMessage) return <section className="cs-workspace deck-unavailable" aria-label="套牌记录"><div className="paper cs-paper">
     <UnavailableState title="套牌暂时无法载入" message={unavailableMessage} onRetry={collectionError ? onRetryCollection : refreshDecks} />
   </div></section>;
-  return <section className="decks-library" aria-label="我的套牌记录">
-    <div className="saved-heading"><div><small>YOUR DECKS</small><h2 className="page-title">我的套牌</h2><p>新建或选择套牌，在我的收藏中构筑。</p></div><span className="deck-record-count">{decks.length} 套</span>
-      <div className="deck-library-actions"><button type="button" className="deck-refresh-icon" aria-label="打开套牌导出文件夹" title="打开套牌导出文件夹" onClick={openExportFolder}><Icon name="folder" /></button><button type="button" className={`deck-refresh-icon${refreshing ? ' is-refreshing' : ''}`} aria-label="刷新套牌列表" title="刷新套牌列表" disabled={!ready || busy || refreshing || loading} onClick={refreshDecks}><Icon name="refresh" /></button><button className="simple-button" disabled={!ready || busy || loading} onClick={() => setDialog({ type: 'import' })}>导入套牌</button><button className="gold-button" disabled={!ready || busy || loading} onClick={() => setDialog({ type: 'new' })}>新建套牌</button></div></div>
-    {error && <p className="deck-error" role="alert">{error}</p>}
-    {draft && <div className="draft-resume"><span>当前草稿：<b>{draft.name || '未命名套牌'}</b>{controller.dirty ? ' · 未保存' : ''}</span><div className="draft-resume-actions"><button className="simple-button" onClick={() => controller.dirty ? setDialog({ type: 'cancel' }) : controller.setDraft(null)} disabled={busy}>取消构筑</button><button className="simple-button" onClick={() => controller.start(draft)} disabled={busy}>继续构筑</button></div></div>}
-    {!ready ? <p role="status">正在读取本机套牌…</p> : !decks.length ? <div className="deck-empty"><h3>开始你的第一套构筑</h3><p>选择职业新建，或通过卡组代码 / JSON 文件导入。</p><small>新建后会进入我的收藏，直接点卡添加。</small></div> : <div className="saved-list">{decks.map(deck => {
-      const stats = deckStats(deck, cards), cls = deckClass(deck, [...cards, ...cardReferences]);
-      const ownershipState = stats.missing > 0 ? 'is-missing' : stats.owned >= stats.limit ? 'is-complete' : 'is-partial';
-      return <article key={deck.id} className={`saved-card ${draft?.id === deck.id ? 'selected' : ''}`} onContextMenu={event => {
-        if (event.target.closest('input')) return;
-        event.preventDefault();
-        setContextMenu({ deck, x: event.clientX, y: event.clientY });
-      }}>
-        <DeckClassArt cardId={cardReferences.find(card => card.dbfId === deck.hero)?.id || HERO_ART[cls]} fallbackCardId={HERO_ART[cls]} className="saved-class-art" />
-        <header className="saved-head"><ClassEmblem cardClass={cls} /><div className="saved-title">
-          <div className="saved-title-line">{renaming?.id === deck.id ? <input ref={nameInput} className="saved-name-input" aria-label="卡组名称" defaultValue={renaming.name} maxLength={80}
+  const gameEmptyTitle = gameMeta.status === 'not-found' ? '未找到炉石日志目录'
+    : gameMeta.status === 'waiting' ? '等待游戏生成套牌日志'
+      : '还没有可读取的游戏内套牌';
+  const tabs = [['imported', '导入的套牌', decks.length], ['game', '游戏内套牌', gameDecks.length]];
+  const activeRefreshing = tab === 'game' ? gameRefreshing : refreshing;
+  const refreshDisabled = tab === 'game' ? gameLoading || gameRefreshing : !ready || busy || refreshing || loading;
+  function chooseTab(next) {
+    setContextMenu(null);
+    setTab(next);
+  }
+  return <section className="decks-library" aria-label="套牌记录">
+    <div className="saved-heading deck-page-heading">
+      <div><small>YOUR DECKS</small><h2 className="page-title">我的套牌</h2><p>新建或选择套牌，在我的收藏中构筑。</p></div>
+      <div className="deck-tabs" role="tablist" aria-label="套牌列表">
+        {tabs.map(([key, label, count], index) => <button key={key} type="button" id={`decks-tab-${key}`} role="tab" aria-selected={tab === key}
+          aria-controls={`decks-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => chooseTab(key)} onKeyDown={event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 'imported' : event.key === 'End' ? 'game' : index === 0 ? 'game' : 'imported';
+            chooseTab(next); document.getElementById(`decks-tab-${next}`)?.focus();
+          }}><span>{label}</span><span className="deck-tab-count">{count} 套</span></button>)}
+      </div>
+      <div className="deck-library-actions">
+        <button type="button" className="deck-refresh-icon" aria-label="打开套牌导出文件夹" title="打开套牌导出文件夹" onClick={openExportFolder}><Icon name="folder" /></button>
+        <button type="button" className={`deck-refresh-icon${activeRefreshing ? ' is-refreshing' : ''}`}
+          aria-label={tab === 'game' ? '刷新游戏内套牌' : '刷新套牌列表'} aria-busy={activeRefreshing}
+          title={tab === 'game' ? '刷新游戏内套牌（重新读取炉石日志）' : '刷新套牌列表'}
+          disabled={refreshDisabled} onClick={tab === 'game' ? refreshGameDecks : refreshDecks}><Icon name="refresh" /></button>
+        <button className="simple-button" disabled={!ready || busy || loading} onClick={() => setDialog({ type: 'import' })}>导入套牌</button>
+        <button className="gold-button" disabled={!ready || busy || loading} onClick={() => setDialog({ type: 'new' })}>新建套牌</button>
+      </div>
+    </div>
+    <div className="deck-tab-stage" ref={stageRef}>
+      <div className="deck-tab-panel" id="decks-panel-imported" role="tabpanel" aria-labelledby="decks-tab-imported" hidden={tab !== 'imported'}>
+        {error && <p className="deck-error" role="alert">{error}</p>}
+        {draft && <div className="draft-resume"><span>当前草稿：<b>{draft.name || '未命名套牌'}</b>{controller.dirty ? ' · 未保存' : ''}</span><div className="draft-resume-actions"><button className="simple-button" onClick={() => controller.dirty ? setDialog({ type: 'cancel' }) : controller.setDraft(null)} disabled={busy}>取消构筑</button><button className="simple-button" onClick={() => controller.start(draft)} disabled={busy}>继续构筑</button></div></div>}
+        {!ready ? <p role="status">正在读取本机套牌…</p> : !decks.length ? <div className="deck-empty"><h3>开始你的第一套构筑</h3><p>选择职业新建，或通过卡组代码 / JSON 文件导入。</p><small>新建后会进入我的收藏，直接点卡添加。</small></div> : <div className="saved-list">{decks.map(deck => <DeckCard key={deck.id} deck={deck} cards={cards} cardReferences={cardReferences} loading={loading}
+          selected={draft?.id === deck.id}
+          onContextMenu={event => {
+            if (event.target.closest('input')) return;
+            event.preventDefault();
+            setContextMenu({ deck, x: event.clientX, y: event.clientY });
+          }}
+          nameNode={renaming?.id === deck.id ? <input ref={nameInput} className="saved-name-input" aria-label="卡组名称" defaultValue={renaming.name} maxLength={80}
             onBlur={event => saveName(deck, event.target.value)} onKeyDown={event => {
               if (event.nativeEvent.isComposing) return;
               if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
               if (event.key === 'Escape') { event.preventDefault(); setRenaming(null); }
-            }} /> : <h3>{deck.name}</h3>}<div className="saved-tags" aria-label="卡组模式与进度">
-            <span className={`saved-tag saved-tag-format format-${deck.format}`}>{FORMATS[deck.format]}</span>
-            <span className={`saved-tag saved-tag-progress ${ownershipState}`}
-              aria-label={stats.missing > 0 ? `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张，缺少 ${stats.missing} 张` : `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张`}
-              title={stats.missing > 0 ? `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张，缺少 ${stats.missing} 张` : `已拥有 ${stats.owned} 张，卡组上限 ${stats.limit} 张`}>
-              {stats.owned}/{stats.limit}
-            </span>
-          </div></div>
-        </div></header>
-        <div className="dust-grid"><DustBreakdown kind="missing" value={stats.dust} entries={stats.missingCards} loading={loading} /><DustBreakdown kind="golden" value={stats.fullDust} entries={stats.goldenCards} craftEntries={stats.goldenCraftCards} loading={loading} /></div>
-        <div className="saved-actions">
-          <button className="saved-icon-action" aria-label="构筑" title="构筑" disabled={busy || loading} onClick={() => controller.start(structuredClone(deck))}><Icon name="pencil" /></button>
-          <button className="saved-icon-action" aria-label="复制卡组代码" title="复制卡组代码" onClick={() => copyCode(deck)}><Icon name="copy" /></button>
-          <button className="saved-icon-action" aria-label="导出" title="导出" onClick={() => setDialog({ type: 'export', deck })}><Icon name="export" /></button>
-          <button className="saved-icon-action danger" aria-label="删除" title="删除" disabled={busy} onClick={() => setDialog({ type: 'delete', deck })}><Icon name="trash" /></button>
-        </div>
-      </article>;
-    })}</div>}
+            }} /> : null}
+          actions={<>
+            <button className="saved-icon-action" aria-label="构筑" title="构筑" disabled={busy || loading} onClick={() => controller.start(structuredClone(deck))}><Icon name="pencil" /></button>
+            <button className="saved-icon-action" aria-label="复制卡组代码" title="复制卡组代码" onClick={() => copyCode(deck)}><Icon name="copy" /></button>
+            <button className="saved-icon-action" aria-label="导出" title="导出" onClick={() => setDialog({ type: 'export', deck })}><Icon name="export" /></button>
+            <button className="saved-icon-action danger" aria-label="删除" title="删除" disabled={busy} onClick={() => setDialog({ type: 'delete', deck })}><Icon name="trash" /></button>
+          </>} />)}</div>}
+      </div>
+      <div className="deck-tab-panel" id="decks-panel-game" role="tabpanel" aria-labelledby="decks-tab-game" hidden={tab !== 'game'}>
+        {gameError && <p className="deck-error" role="alert">{gameError}</p>}
+        {gameLoading ? <p role="status">正在读取游戏日志…</p> : gameDecks.length ? <div className="saved-list">{gameDecks.map(deck => <DeckCard key={deck.deckId} deck={deck} cards={cards} cardReferences={cardReferences} loading={loading} className="game-deck-card"
+          actions={<>
+            <button className="saved-icon-action" aria-label="复制卡组代码" title="复制卡组代码" onClick={() => copyCode(deck)}><Icon name="copy" /></button>
+            <button className="saved-icon-action" aria-label="导出" title="导出" onClick={() => setDialog({ type: 'export', deck })}><Icon name="export" /></button>
+            <button className="saved-icon-action" aria-label="转发到导入的套牌" title="转发到导入的套牌" disabled={busy} onClick={() => controller.forwardGameDeck(deck)}><Icon name="forward" /></button>
+          </>} />)}</div>
+          : !gameError && <div className="deck-empty"><h3>{gameEmptyTitle}</h3><p>{gameMeta.message || '点击右上角刷新重新读取日志。'}</p></div>}
+      </div>
+    </div>
     {contextMenu && <RecordContextMenu title={contextMenu.deck.name} x={contextMenu.x} y={contextMenu.y} actions={deckActions(contextMenu.deck)} onClose={() => setContextMenu(null)} />}
   </section>;
 }

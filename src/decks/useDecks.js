@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { request } from '../collection/api.js';
 import { addDeckCard, addSideboardCard, allocateDeckVariants, deckClass, deckEntryVariants, effectiveDeckTotal, encodeDeck, HEROES, removeDeckCard, removeSideboardCard } from './model.js';
+import { gameDeckToImported, normalizeGameDecks } from './gameDecks.js';
 
 function sameDeckContents(left, right) {
   if (!left || !right || left.name !== right.name || left.hero !== right.hero || left.format !== right.format) return false;
@@ -13,8 +14,11 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
   const [decks, setDecks] = useState([]), [draft, setDraft] = useState(null);
   const [heroReferences, setHeroReferences] = useState([]);
   const [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [refreshing, setRefreshing] = useState(false);
+  const [gameDecks, setGameDecks] = useState([]), [gameMeta, setGameMeta] = useState({});
+  const [gameLoading, setGameLoading] = useState(true), [gameRefreshing, setGameRefreshing] = useState(false), [gameError, setGameError] = useState('');
   const [error, setError] = useState(''), [dialog, setDialog] = useState(null);
   const [deckOnly, setDeckOnly] = useState(false), [deckOnlyRetainedIds, setDeckOnlyRetainedIds] = useState([]);
+  const gameStarted = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     request('decks', undefined, controller.signal).then(data => { setDecks(data.decks); setReady(true); })
@@ -22,16 +26,26 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
     return () => controller.abort();
   }, []);
   useEffect(() => {
-    if (!decks.length || !cards.length) return;
+    // Read the game log once per app launch; further reads happen only from the refresh button.
+    if (gameStarted.current) return;
+    gameStarted.current = true;
+    request('game-decks').then(data => {
+      const { decks: nextDecks, ...meta } = normalizeGameDecks(data);
+      setGameDecks(nextDecks); setGameMeta(meta); setGameError('');
+    }).catch(e => setGameError(e.message)).finally(() => setGameLoading(false));
+  }, []);
+  useEffect(() => {
+    const allDecks = [...decks, ...gameDecks];
+    if (!allDecks.length || !cards.length) return;
     const baseHeroes = new Set(Object.values(HEROES));
-    const ids = [...new Set(decks.map(deck => deck.hero).filter(id => !baseHeroes.has(id)
+    const ids = [...new Set(allDecks.map(deck => deck.hero).filter(id => !baseHeroes.has(id)
       && !cards.some(card => card.dbfId === id) && !cardReferences.some(card => card.dbfId === id)))];
     if (!ids.length) { setHeroReferences([]); return; }
     const controller = new AbortController();
     request(`cards/lookup?ids=${ids.slice(0, 100).join(',')}`, undefined, controller.signal)
       .then(data => setHeroReferences(data.cards)).catch(error => { if (error.name !== 'AbortError') setHeroReferences([]); });
     return () => controller.abort();
-  }, [decks, cards, cardReferences]);
+  }, [decks, gameDecks, cards, cardReferences]);
   useEffect(() => {
     if (!cards.length) return;
     setDraft(current => {
@@ -84,8 +98,33 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
       setError(e.message); onNotice(`刷新失败：${e.message}`);
     } finally { setRefreshing(false); }
   }
+  async function refreshGameDecks() {
+    if (gameRefreshing || gameLoading) return;
+    setGameRefreshing(true); setGameError('');
+    const started = Date.now();
+    let message = '';
+    try {
+      const data = await request('game-decks');
+      const { decks: nextDecks, ...meta } = normalizeGameDecks(data);
+      setGameDecks(nextDecks); setGameMeta(meta); setGameLoading(false);
+      message = nextDecks.length ? `已从游戏日志读取 ${nextDecks.length} 套游戏内套牌。` : data.message || '刷新完成，游戏日志中没有套牌。';
+    } catch (e) {
+      setGameError(e.message); message = `刷新失败：${e.message}`;
+    } finally {
+      // Keep at least one visible spin even when the local log request returns instantly.
+      const remaining = 700 - (Date.now() - started);
+      if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+      setGameRefreshing(false);
+      if (message) onNotice(message);
+    }
+  }
   return {
     decks, draft, setDraft, ready, busy, refreshing, refreshDecks, error, dialog, setDialog, dirty, heroClass, start, activate, deckOnly, setDeckOnly, deckOnlyRetainedIds, cardReferences: allReferences,
+    gameDecks, gameMeta, gameLoading, gameRefreshing, gameError, refreshGameDecks,
+    forwardGameDeck(deck) {
+      const target = gameDeckToImported(deck);
+      return mutate('decks/save', { deck: target }, () => onNotice(`已将「${target.name}」保存到导入的套牌。`));
+    },
     addCard(card) {
       if (!draft || busy) return;
       try {

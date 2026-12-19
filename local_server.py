@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 from collection_service import CollectionStore, MAX_IMPORT_BYTES, RESOURCE_ROOT
 from hsreplay_auth import HSReplayAuth
 from deck_service import DeckStore
+from game_decks import GameDeckLog
 from pack_service import PackStore
 from pack_monitor import PackMonitor, detect_log_path
 from cloud_backup import CloudBackup
@@ -147,6 +148,7 @@ class AppHandler(SimpleHTTPRequestHandler):
         self.cloud_backup = cloud_backup
         self.export_dir = export_dir
         self.decks = DeckStore(store.data_dir)
+        self.game_decks = GameDeckLog(packs)
         self.app_root = store.root / 'web-dist'
         super().__init__(*args, directory=str(self.app_root), **kwargs)
 
@@ -189,6 +191,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                 self.send_json({**self.packs.read(), 'monitor': self.monitor.status()})
             elif path == '/api/decks':
                 self.send_json(self.decks.read())
+            elif path == '/api/game-decks':
+                self.send_json(self.game_decks.read())
             elif path == '/api/deck-exports':
                 name = parse_qs(urlparse(self.path).query).get('name', [''])[0]
                 if name:

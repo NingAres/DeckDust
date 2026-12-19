@@ -53,11 +53,12 @@
 
 ## 套牌
 
-[src/decks/](../src/decks) · `App` → [useDecks.js](../src/decks/useDecks.js) → `GET /api/decks`、`POST /api/decks/{save,import,delete}` → [deck_service.py](../deck_service.py) 的 `DeckStore` → `decks.sqlite3`。
+[src/decks/](../src/decks) · `App` → [useDecks.js](../src/decks/useDecks.js) → `GET /api/decks`、`POST /api/decks/{save,import,delete}` → [deck_service.py](../deck_service.py) 的 `DeckStore` → `decks.sqlite3`。游戏内套牌由 `useDecks.js` 启动时请求一次 `GET /api/game-decks`，手动刷新再读 → [game_decks.py](../game_decks.py) 的 `GameDeckLog` 只读最新 `Hearthstone_*` 会话的 `Decks.log`，经 [gameDecks.js](../src/decks/gameDecks.js) 的 `normalizeGameDecks` 解码；`gameDeckToImported` 以稳定 ID 转发保存到本地套牌。
 
 | 修改目标 | 文件与关键符号 |
 |---|---|
-| 列表、导入、复制 | `Decks.jsx`、`DeckDialogs.jsx`；[model.js](../src/decks/model.js) 的 `parseDeckFile`、`decodeDeck`、`encodeDeck`、`deckClipboardText`。代码不携带品质，JSON 保留分品质数量。 |
+| 列表、导入、复制 | `Decks.jsx` 在标题行用 `deck-tabs` 切换“导入的套牌”和“游戏内套牌”，`deck-tab-panel` 只展示当前列表并复用 `DeckCard`；标签切换经 `useComparisonMotion.js` 的可中断淡出／上移动画。游戏内卡片仅保留复制、导出、转发操作，刷新按钮使用 `is-refreshing` 旋转动画。`DeckDialogs.jsx`；[model.js](../src/decks/model.js) 的 `parseDeckFile`、`decodeDeck`、`encodeDeck`、`deckClipboardText`。代码不携带品质，JSON 保留分品质数量。 |
+| 游戏日志解析 | `game_decks.py` 的 `parse_decks_log` 取最新完整 `Deck Contents Received:` 列表，按 `Deck ID` 去重，后续带名称的单套牌事件更新已有编号，忽略空名称临时套牌；`GameDeckLog.read` 返回 `found/status/message/source/modifiedAt/decks/skipped`。不轮询、不持久化日志套牌。 |
 | 组牌、备选牌 | `DeckEditor.jsx`、`DeckSideboardPopover.jsx` 复用收藏网格；`model.js` 的 `DECK_RULES`、`allocateDeckVariants`、`addDeckCard`、`addSideboardCard`、`deckStats` 管限制、分配与缺卡。 |
 | 插画、导出 | `DeckClassArt.jsx`、`DeckStripArt.jsx` → `artwork.js` 裁切；`artPreferences.js` 保存模式。`deckPngExport.js` 的 `exportDeckPng` 绘图；`collection/api.js` 的 `saveDeckExport` 与服务端 `/api/deck-exports` 处理落盘。样式 `decks.css`。 |
 | 对比 | `CompareTools.jsx` 切换 `Compare.jsx` 和 `packs/PackCompare.jsx`；`useComparisonMotion.js` 也供成就页使用。样式 `compare-tools.css`、`compare.css`。 |
@@ -90,6 +91,6 @@
 |---|---|---|
 | 登录、收藏、筛选 | `hsreplay_auth`、`collection_service` | `collection-model`、`set-options`、`page-turn`、`refund` |
 | 统计与成就 | — | `collection-stats`、`achievements-model` |
-| 套牌、卡图 | `deck_service`、`art_cache`、`local_server_art` | `deck-model`、`deck-artwork`、`art-queue` |
+| 套牌、卡图 | `deck_service`、`game_decks`、`art_cache`、`local_server_art` | `deck-model`、`game-decks`、`deck-artwork`、`art-queue` |
 | 监控、开包、保底 | `pack_service` | `pack-inference`、`pack-pity-regression`、`packs-model`、`pack-record-search`、`pack-comparison-ranking` |
 | 存储、构建 | `data_directory`、`desktop_frontend` | `build-entry`、`runtime-assets` |
