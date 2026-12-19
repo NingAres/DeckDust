@@ -63,3 +63,31 @@ class DeckStoreTest(unittest.TestCase):
             finally:
                 backup.close()
 
+    def test_forwarded_game_decks_keep_game_order_and_reforward_updates_same_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DeckStore(Path(tmp))
+            old = store.save({'name':'原套牌','hero':637,'format':1,'entries':[]})['decks'][0]
+            first = {'name':'第一套','hero':637,'format':1,'entries':[], 'id':'game-1', 'gameOrder':0}
+            second = {'name':'第二套','hero':637,'format':1,'entries':[], 'id':'game-2', 'gameOrder':1}
+            store.save(first)
+            result = store.save(second)
+            self.assertEqual([deck['id'] for deck in result['decks']], ['game-1', 'game-2', old['id']])
+            updated = store.save({**second, 'name':'第二套-更新', 'gameOrder':1})
+            self.assertEqual([deck['name'] for deck in updated['decks']], ['第一套', '第二套-更新', '原套牌'])
+            self.assertEqual(len(updated['decks']), 3)
+            self.assertNotIn('gameOrder', updated['decks'][0])
+            renamed = store.save({**updated['decks'][0], 'name':'第一套-重命名'})
+            self.assertEqual([deck['id'] for deck in renamed['decks']], ['game-1', 'game-2', old['id']])
+            deleted = store.delete('game-1')
+            self.assertEqual([deck['id'] for deck in deleted['decks']], ['game-2', old['id']])
+            synced = store.set_game_orders({'game-2': 2})
+            self.assertEqual([deck['id'] for deck in synced['decks']], ['game-2', old['id']])
+            self.assertEqual(synced['gameOrders'], {'game-2': 2})
+            self.assertTrue(synced['changed'])
+            unchanged = store.set_game_orders({'game-2': 2})
+            self.assertFalse(unchanged['changed'])
+            with self.assertRaises(ValueError):
+                store.save({**first, 'gameOrder': -1})
+            with self.assertRaises(ValueError):
+                store.set_game_orders({'missing': 0})
+

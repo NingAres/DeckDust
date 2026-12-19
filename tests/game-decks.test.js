@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gameDeckToImported, normalizeGameDecks } from '../src/decks/gameDecks.js';
+import { gameDeckOrderUpdates, gameDeckToImported, normalizeGameDecks } from '../src/decks/gameDecks.js';
 import { encodeDeck } from '../src/decks/model.js';
 
 test('game deck log blocks are decoded once, deduplicated and keep metadata', () => {
@@ -47,6 +47,17 @@ test('forwarding maps a game deck to a stable imported deck id with its code', (
     entries: [{ id: 100, count: 2 }], sideboards: [{ id: 581, count: 1, ownerId: 90749 }],
     code: 'AAECAf0EAAAAAAAA',
   });
+  assert.equal(gameDeckToImported(deck, 3).gameOrder, 3);
+  assert.equal(gameDeckToImported(deck, -1).gameOrder, undefined);
   const withoutSideboard = gameDeckToImported({ ...deck, sideboards: [] });
   assert.equal('sideboards' in withoutSideboard, false);
+});
+
+test('forwarded copies are repaired to match the top-to-bottom game deck order', () => {
+  const gameDecks = [{ deckId: '101' }, { deckId: '102' }, { deckId: '103' }];
+  const decks = [
+    { id: 'game-102' }, { id: 'local-a' }, { id: 'game-101' }, { id: 'game-missing' },
+  ];
+  assert.deepEqual(gameDeckOrderUpdates(decks, gameDecks, { 'game-102': 1 }), { 'game-101': 0 });
+  assert.deepEqual(gameDeckOrderUpdates(decks, gameDecks, { 'game-102': 1, 'game-101': 0 }), {});
 });

@@ -10,6 +10,7 @@ class DeckStore:
         self.path = data_dir / 'decks.sqlite3'
         with self.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS decks (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS deck_game_order (id TEXT PRIMARY KEY, game_order INTEGER NOT NULL)')
 
     @contextmanager
     def connect(self):
@@ -22,7 +23,12 @@ class DeckStore:
 
     def read(self):
         with self.connect() as db:
-            return {'decks': [json.loads(row[0]) for row in db.execute('SELECT data FROM decks ORDER BY rowid DESC')]}
+            rows = db.execute(
+                'SELECT d.data FROM decks d LEFT JOIN deck_game_order o ON o.id = d.id '
+                'ORDER BY (o.game_order IS NULL), o.game_order ASC, d.rowid DESC'
+            )
+            orders = {row[0]: row[1] for row in db.execute('SELECT id, game_order FROM deck_game_order')}
+            return {'decks': [json.loads(row[0]) for row in rows], 'gameOrders': orders}
 
     def validate(self, deck):
         if not isinstance(deck, dict) or not isinstance(deck.get('name'), str) or not 1 <= len(deck['name'].strip()) <= 80:
@@ -69,9 +75,17 @@ class DeckStore:
         return value
 
     def save(self, deck):
+        game_order = deck.get('gameOrder') if isinstance(deck, dict) else None
         value = self.validate(deck)
+        if game_order is not None and (type(game_order) is not int or game_order < 0):
+            raise ValueError('套牌顺序无效。')
         with self.lock, self.connect() as db:
             db.execute('INSERT INTO decks VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data', (value['id'], json.dumps(value, ensure_ascii=False)))
+            if game_order is not None:
+                db.execute(
+                    'INSERT INTO deck_game_order VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET game_order=excluded.game_order',
+                    (value['id'], game_order),
+                )
         return self.read()
 
     def import_decks(self, decks):
@@ -87,8 +101,32 @@ class DeckStore:
             db.executemany('INSERT INTO decks VALUES (?, ?)', [(d['id'], json.dumps(d, ensure_ascii=False)) for d in values])
         return {**self.read(), 'importedIds': [d['id'] for d in values]}
 
+    def set_game_orders(self, orders):
+        if not isinstance(orders, dict) or len(orders) > 100:
+            raise ValueError('套牌顺序数据无效。')
+        validated = {}
+        for identifier, order in orders.items():
+            if not isinstance(identifier, str) or not 1 <= len(identifier) <= 80 or type(order) is not int or order < 0:
+                raise ValueError('套牌顺序无效。')
+            validated[identifier] = order
+        with self.lock, self.connect() as db:
+            existing = {row[0] for row in db.execute('SELECT id FROM decks')}
+            if any(identifier not in existing for identifier in validated):
+                raise ValueError('套牌不存在。')
+            changed = False
+            for identifier, order in validated.items():
+                row = db.execute('SELECT game_order FROM deck_game_order WHERE id = ?', (identifier,)).fetchone()
+                if row is None or row[0] != order:
+                    db.execute(
+                        'INSERT INTO deck_game_order VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET game_order=excluded.game_order',
+                        (identifier, order),
+                    )
+                    changed = True
+        return {**self.read(), 'changed': changed}
+
     def delete(self, identifier):
         with self.lock, self.connect() as db:
             db.execute('DELETE FROM decks WHERE id = ?', (identifier,))
+            db.execute('DELETE FROM deck_game_order WHERE id = ?', (identifier,))
         return self.read()
 

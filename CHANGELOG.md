@@ -9,6 +9,9 @@
 - [Added] 游戏内套牌卡片保留复制、导出与转发操作；转发以 `game-{deckId}` 保存到导入的套牌，再次转发更新同一份本地副本（`src/decks/gameDecks.js`、`src/components/Icon.jsx`）。
 - [Fixed] 刷新按钮在重读期间显示旋转动画，即使本地请求瞬间完成也保持至少 700ms 可见反馈（`src/decks/useDecks.js`、`src/decks/decks.css`）。
 - [Added] 补充日志解析、API 路由与前端归一化/转发测试（`test_game_decks.py`、`tests/game-decks.test.js`）。
+- [Fixed] “我的套牌”顶栏改为不换行单行网格，两个页签均分标题与右侧操作区之间的剩余空间；窄屏收起标题说明区，保持文件夹、刷新、导入套牌、新建套牌原位。导入的套牌与游戏内套牌刷新均保留至少 700ms 高亮旋转反馈（`src/decks/Decks.jsx`、`src/decks/decks.css`、`src/decks/useDecks.js`、`package.json:3`）。
+- [Fixed] 转发游戏内套牌时保存游戏列表顺序，导入的套牌按该顺序置前；已转发的旧副本读取后自动校正顺序（`deck_service.py`、`local_server.py`、`src/decks/gameDecks.js`、`src/decks/useDecks.js`、`test_deck_service.py`、`tests/game-decks.test.js`）。
+- [Fixed] 网页端复制卡组代码依次尝试选区复制、Clipboard API 和本机回环 `/api/clipboard`，浏览器拒绝剪贴板权限时也能写入系统剪贴板（`src/decks/clipboard.js`、`src/decks/Decks.jsx`、`clipboard_service.py`、`local_server.py`、`tests/clipboard.test.js`、`test_clipboard_service.py`、`package.json:3`）。
 
 ## 2026-12-15
 

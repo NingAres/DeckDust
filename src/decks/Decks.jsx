@@ -10,6 +10,7 @@ import { request, saveDeckExport } from '../collection/api.js';
 import { exportDeckPng } from './deckPngExport.js';
 import RecordContextMenu from '../packs/RecordContextMenu.jsx';
 import useComparisonMotion from './useComparisonMotion.js';
+import { writeClipboardText } from './clipboard.js';
 import './decks.css';
 
 function DustBreakdown({ kind, value, entries, craftEntries = [], loading }) {
@@ -206,7 +207,8 @@ export default function Decks({ cards, cardReferences = [], loading, collectionE
   async function copyCode(deck) {
     try {
       const code = deck.code || encodeDeck(deck);
-      await navigator.clipboard.writeText(deckClipboardText(deck.name, code));
+      const copied = await writeClipboardText(deckClipboardText(deck.name, code));
+      if (!copied) throw new Error('copy failed');
       if (!deck.code) {
         const saved = await controller.saveCode(deck, code);
         onNotice(saved ? '卡组代码已复制并保存。' : '卡组代码已复制，但保存失败。');

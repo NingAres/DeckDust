@@ -34,7 +34,7 @@ export function normalizeGameDecks(response) {
 }
 
 /** Give a log deck a stable local ID so repeated forwarding updates its copy. */
-export function gameDeckToImported(deck) {
+export function gameDeckToImported(deck, gameOrder) {
   return {
     id: `game-${deck.deckId}`,
     name: deck.name,
@@ -43,5 +43,17 @@ export function gameDeckToImported(deck) {
     entries: deck.entries,
     ...(deck.sideboards?.length ? { sideboards: deck.sideboards } : {}),
     code: deck.code || encodeDeck(deck),
+    ...(Number.isInteger(gameOrder) && gameOrder >= 0 ? { gameOrder } : {}),
   };
+}
+
+/** Find forwarded copies whose saved order no longer matches the game deck list. */
+export function gameDeckOrderUpdates(decks, gameDecks, knownOrders = {}) {
+  const updates = {};
+  for (const deck of decks || []) {
+    if (typeof deck?.id !== 'string' || !deck.id.startsWith('game-')) continue;
+    const order = (gameDecks || []).findIndex(item => `game-${item.deckId}` === deck.id);
+    if (order >= 0 && knownOrders?.[deck.id] !== order) updates[deck.id] = order;
+  }
+  return updates;
 }

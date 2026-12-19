@@ -15,6 +15,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from clipboard_service import write_clipboard_text
 from collection_service import CollectionStore, MAX_IMPORT_BYTES, RESOURCE_ROOT
 from hsreplay_auth import HSReplayAuth
 from deck_service import DeckStore
@@ -298,6 +299,15 @@ class AppHandler(SimpleHTTPRequestHandler):
                 result = self.decks.import_decks(body.get('decks'))
             elif route == '/api/decks/delete':
                 result = self.decks.delete(body.get('id'))
+            elif route == '/api/decks/game-order':
+                result = self.decks.set_game_orders(body.get('orders'))
+            elif route == '/api/clipboard':
+                try:
+                    write_clipboard_text(body.get('text'))
+                except OSError as error:
+                    self.send_json({'error': str(error) or '无法写入系统剪贴板。'}, 500)
+                    return
+                result = {'copied': True}
             elif route == '/api/collection/import':
                 result = self.store.replace(body.get('data'), str(body.get('source', 'HDT 文件导入')))
             elif route == '/api/collection/reload':
@@ -319,7 +329,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                 '/api/packs/monitor',
                 '/api/decks/save', '/api/decks/import', '/api/decks/delete', '/api/collection/import',
                 '/api/collection/reload', '/api/collection/restore', '/api/collection/sync',
-            }:
+            } or (route == '/api/decks/game-order' and result.get('changed')):
                 self.cloud_backup.schedule(route)
             self.send_json(result)
         except DISCONNECTED:

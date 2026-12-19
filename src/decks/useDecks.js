@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../collection/api.js';
 import { addDeckCard, addSideboardCard, allocateDeckVariants, deckClass, deckEntryVariants, effectiveDeckTotal, encodeDeck, HEROES, removeDeckCard, removeSideboardCard } from './model.js';
-import { gameDeckToImported, normalizeGameDecks } from './gameDecks.js';
+import { gameDeckOrderUpdates, gameDeckToImported, normalizeGameDecks } from './gameDecks.js';
 
 function sameDeckContents(left, right) {
   if (!left || !right || left.name !== right.name || left.hero !== right.hero || left.format !== right.format) return false;
@@ -18,10 +18,13 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
   const [gameLoading, setGameLoading] = useState(true), [gameRefreshing, setGameRefreshing] = useState(false), [gameError, setGameError] = useState('');
   const [error, setError] = useState(''), [dialog, setDialog] = useState(null);
   const [deckOnly, setDeckOnly] = useState(false), [deckOnlyRetainedIds, setDeckOnlyRetainedIds] = useState([]);
-  const gameStarted = useRef(false);
+  const gameStarted = useRef(false), gameOrders = useRef({}), orderSyncing = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
-    request('decks', undefined, controller.signal).then(data => { setDecks(data.decks); setReady(true); })
+    request('decks', undefined, controller.signal).then(data => {
+      gameOrders.current = data.gameOrders || {};
+      setDecks(data.decks); setReady(true);
+    })
       .catch(e => { if (e.name !== 'AbortError') setError(e.message); });
     return () => controller.abort();
   }, []);
@@ -34,6 +37,17 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
       setGameDecks(nextDecks); setGameMeta(meta); setGameError('');
     }).catch(e => setGameError(e.message)).finally(() => setGameLoading(false));
   }, []);
+  useEffect(() => {
+    // Repair ordering for copies forwarded before game order metadata was stored.
+    if (orderSyncing.current || !ready || gameLoading) return;
+    const orders = gameDeckOrderUpdates(decks, gameDecks, gameOrders.current);
+    if (!Object.keys(orders).length) return;
+    orderSyncing.current = true;
+    request('decks/game-order', { orders }).then(data => {
+      gameOrders.current = data.gameOrders || {};
+      setDecks(data.decks);
+    }).catch(() => {}).finally(() => { orderSyncing.current = false; });
+  }, [ready, gameLoading, decks, gameDecks]);
   useEffect(() => {
     const allDecks = [...decks, ...gameDecks];
     if (!allDecks.length || !cards.length) return;
@@ -76,15 +90,22 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
   }
   async function mutate(path, body, done) {
     setBusy(true); setError('');
-    try { const data = await request(path, body); setDecks(data.decks); done(data); return data; }
+    try {
+      const data = await request(path, body);
+      gameOrders.current = data.gameOrders || {};
+      setDecks(data.decks); done(data); return data;
+    }
     catch (e) { setError(e.message); onNotice(e.message); return null; }
     finally { setBusy(false); }
   }
   async function refreshDecks() {
     if (busy || refreshing) return;
     setRefreshing(true); setError('');
+    const started = Date.now();
+    let message = '';
     try {
       const data = await request('decks');
+      gameOrders.current = data.gameOrders || {};
       setDecks(data.decks);
       setReady(true);
       // Refresh a clean active deck too, while never overwriting local edits.
@@ -93,10 +114,16 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
         const latest = data.decks.find(deck => deck.id === current.id);
         return latest ? allocateDeckVariants(latest, cards) : current;
       });
-      onNotice('已刷新本机套牌列表。');
+      message = '已刷新本机套牌列表。';
     } catch (e) {
-      setError(e.message); onNotice(`刷新失败：${e.message}`);
-    } finally { setRefreshing(false); }
+      setError(e.message); message = `刷新失败：${e.message}`;
+    } finally {
+      // Keep the refresh icon visibly spinning even if the local request finishes instantly.
+      const remaining = 700 - (Date.now() - started);
+      if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+      setRefreshing(false);
+      if (message) onNotice(message);
+    }
   }
   async function refreshGameDecks() {
     if (gameRefreshing || gameLoading) return;
@@ -122,7 +149,8 @@ export default function useDecks({ cards, cardReferences = [], onBegin, onNotice
     decks, draft, setDraft, ready, busy, refreshing, refreshDecks, error, dialog, setDialog, dirty, heroClass, start, activate, deckOnly, setDeckOnly, deckOnlyRetainedIds, cardReferences: allReferences,
     gameDecks, gameMeta, gameLoading, gameRefreshing, gameError, refreshGameDecks,
     forwardGameDeck(deck) {
-      const target = gameDeckToImported(deck);
+      const order = gameDecks.findIndex(item => item.deckId === deck.deckId);
+      const target = gameDeckToImported(deck, order >= 0 ? order : undefined);
       return mutate('decks/save', { deck: target }, () => onNotice(`已将「${target.name}」保存到导入的套牌。`));
     },
     addCard(card) {
