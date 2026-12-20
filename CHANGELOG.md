@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20
+
+维护者：OpenCode（GPT-6.3 Astra）。
+
+- [Changed] 我的套牌：游戏内和导入的套牌列表隐藏滚动条，保留原生滚动（`src/decks/decks.css:1–7`，`package.json:3`）。
+
 ## 2026-12-19
 
 维护者：OpenCode（deepseek-v4.1-flash）。历史维护者：Codex、TRAE。

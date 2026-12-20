@@ -1,8 +1,10 @@
 .decks-library {
   min-width: 0; min-height: 0; overflow: auto; padding: 20px;
+  scrollbar-width: none;
   border: 4px ridge #a5834c; border-radius: 10px;
   background: radial-gradient(ellipse at 40% 20%, #efdfb9, #cbb381); color: var(--ink);
 }
+.decks-library::-webkit-scrollbar { display: none; }
 .decks-library .saved-heading { gap: 12px 18px; flex-wrap: wrap; margin-top: 0; }
 .decks-library .saved-heading.deck-page-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; flex-wrap: nowrap; }
 .deck-view-switch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
