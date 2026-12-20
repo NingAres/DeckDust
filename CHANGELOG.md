@@ -4,6 +4,8 @@
 
 维护者：OpenCode（GPT-6.3 Astra）。
 
+- [Changed] 收藏底栏宽屏限制控件组宽度并居中，双行上下对齐（`src/collection-footer.css:3–39`，`package.json:3`）。
+
 - [Changed] 我的套牌：游戏内和导入的套牌列表隐藏滚动条，保留原生滚动（`src/decks/decks.css:1–7`，`package.json:3`）。
 
 ## 2026-12-19

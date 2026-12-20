@@ -1,8 +1,8 @@
 /* One layout contract for ordinary browsing and either sidebar, based on usable panel width. */
 #collection-view{container-type:inline-size;container-name:collection-panel}
-#collection-view>.filters-bottom{display:grid;grid-template-columns:minmax(150px,190px) minmax(300px,.85fr) minmax(470px,1.5fr);grid-template-rows:auto;align-items:center;gap:12px;height:auto;min-height:76px;padding:10px 12px}
+#collection-view>.filters-bottom{display:grid;grid-template-columns:clamp(180px,17cqi,240px) clamp(316px,29cqi,396px) minmax(470px,680px);grid-template-rows:auto;justify-content:center;align-items:center;gap:clamp(12px,1.4cqi,24px);height:auto;min-height:76px;padding:10px 12px}
 #collection-view>.filters-bottom .expansion-control{grid-column:1;grid-row:1;width:100%;min-width:0;max-width:none;height:42px;padding:0}
-#collection-view>.filters-bottom .mana-row{grid-column:2;grid-row:1;min-width:0;justify-content:center;gap:2px}
+#collection-view>.filters-bottom .mana-row{grid-column:2;grid-row:1;min-width:0;justify-content:space-between;gap:2px}
 #collection-view>.filters-bottom .mana{flex:none;width:36px;height:42px}
 #collection-view>.filters-bottom .mana img{width:36px;height:42px}
 #collection-view>.filters-bottom .mana:last-child{width:42px}
@@ -22,26 +22,25 @@
 #collection-view>.filters-bottom .collection-count{display:none}
 .filter-indicator{position:absolute;top:-3px;right:-3px;width:7px;height:7px;border:1px solid #3d2a14;border-radius:50%;background:#f4ce75}
 
-/* Two aligned rows: expansion and costs above a full-width search/action row. */
+/* Share column edges across rows, even when the sidebar changes the available width. */
 @container collection-panel (max-width:1120px){
-  #collection-view>.filters-bottom{grid-template-columns:minmax(140px,220px) minmax(0,1fr);grid-template-rows:42px 40px;gap:6px 12px;min-height:0}
-  #collection-view>.filters-bottom .mana-row{justify-content:flex-end}
-  #collection-view>.filters-bottom .collection-tools{grid-column:1/-1;grid-row:2}
+  #collection-view>.filters-bottom{grid-template-columns:minmax(0,300px) clamp(316px,49cqi,396px);grid-template-rows:42px 40px;gap:8px 20px;min-height:0}
+  #collection-view>.filters-bottom .collection-tools{grid-column:1/-1;grid-row:2;grid-template-columns:subgrid;column-gap:inherit}
+  #collection-view>.filters-bottom .filter-actions{justify-content:space-between}
 }
 @container collection-panel (max-width:680px){
-  #collection-view>.filters-bottom{grid-template-columns:minmax(130px,180px) minmax(0,1fr);padding:7px 8px;gap:5px 8px}
+  #collection-view>.filters-bottom{grid-template-columns:minmax(0,1fr) clamp(280px,51cqi,320px);padding:7px 8px;gap:6px 12px}
   #collection-view>.filters-bottom .mana,#collection-view>.filters-bottom .mana img{width:28px;height:34px}
   #collection-view>.filters-bottom .mana:last-child{width:34px}
   #collection-view>.filters-bottom .mana-row{gap:0}
   #collection-view>.filters-bottom .mana-plus{top:8px;font-size:15px}
-  #collection-view>.filters-bottom .collection-tools{grid-template-columns:minmax(100px,1fr) auto;gap:8px}
   #collection-view>.filters-bottom .filter-actions{gap:6px}
   #collection-view>.filters-bottom .rarity-select{flex-basis:96px}
 }
 /* Stack complete control groups before they can collide; keep all labels readable. */
 @container collection-panel (max-width:520px){
   #collection-view>.filters-bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:6px}
-  #collection-view>.filters-bottom .expansion-control{grid-column:1;grid-row:1;height:36px;max-width:240px}
+  #collection-view>.filters-bottom .expansion-control{grid-column:1;grid-row:1;height:36px}
   #collection-view>.filters-bottom .mana-row{grid-column:1;grid-row:2;justify-content:space-between}
   #collection-view>.filters-bottom .collection-tools{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr);gap:6px}
   #collection-view>.filters-bottom .search-box{height:36px}
