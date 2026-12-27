@@ -23,7 +23,36 @@ export function Lightbox({ cards, initial = 0, quality, onClose }) {
     };
   }, []);
   useLayoutEffect(() => {
-    ref.current.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+    if (cards.length < 2) return;
+    const dialog = ref.current;
+    let distance = 0;
+    let last = 0;
+    function wheel(event) {
+      if (event.ctrlKey || event.metaKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      // Group small trackpad deltas, but keep discrete mouse notches independent.
+      const delta = event.deltaY * (event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? dialog.clientHeight : 1);
+      if (event.timeStamp - last > 160 || delta * distance < 0) distance = 0;
+      last = event.timeStamp;
+      distance += delta;
+      if (Math.abs(distance) < 40) return;
+      const step = Math.sign(distance);
+      distance = 0;
+      setIndex(current => Math.max(0, Math.min(cards.length - 1, current + step)));
+    }
+    dialog.addEventListener('wheel', wheel, { passive: false });
+    return () => dialog.removeEventListener('wheel', wheel);
+  }, [cards.length]);
+  useLayoutEffect(() => {
+    const selected = ref.current.querySelector('.album-strip [aria-pressed=true]');
+    if (!selected) return;
+    const strip = selected.parentElement;
+    if (strip.contains(document.activeElement)) selected.focus({ preventScroll: true });
+    strip.scrollTo({
+      top: selected.offsetTop + (selected.offsetHeight - strip.clientHeight) / 2,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }, [index]);
   function navigate(event) {
     if (event.key === 'Escape') {

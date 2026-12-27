@@ -30,7 +30,7 @@
 
 ## 收藏
 
-- 关联卡牌：[更新脚本](../scripts/update_related_cards.py) 合并 Firestone 关系与本地中文卡名，生成 [离线索引](../src/collection/related-cards.json)。`CardDetails` 按 DBF ID 选择 [RelatedCardArt](../src/collection/RelatedCardArt.jsx) 的弹窗内常驻横排或普通单卡；主图下方的缩略图可横滚。两者共用 [PackCardArt.jsx](../src/packs/PackCardArt.jsx) 的 `Lightbox`，多图显示右侧缩略图，方向键切换，Esc 退出。`main.jsx` 载入 [关联样式](../src/collection/related-cards.css)，基础大图样式在 [packs-refinements.css](../src/packs/packs-refinements.css)。[关系测试](../tests/related-cards.test.js) 覆盖奇闻、共享衍生牌、重印与 ID 完整性。
+- 关联卡牌：[更新脚本](../scripts/update_related_cards.py) 合并 Firestone 关系与本地中文卡名，生成 [离线索引](../src/collection/related-cards.json)。`CardDetails` 按 DBF ID 选择 [RelatedCardArt](../src/collection/RelatedCardArt.jsx) 的弹窗内常驻横排或普通单卡；主图下方的缩略图可横滚。两者共用 [PackCardArt.jsx](../src/packs/PackCardArt.jsx) 的 `Lightbox`，多图可滚轮、方向键或点击切换，右侧缩略图跟随选中项，Esc 退出。`main.jsx` 载入 [关联样式](../src/collection/related-cards.css)，基础大图样式在 [packs-refinements.css](../src/packs/packs-refinements.css)。[关系测试](../tests/related-cards.test.js) 覆盖奇闻、共享衍生牌、重印与 ID 完整性。
 
 [src/collection/](../src/collection) · `App` 并行读取卡库、持有量和特殊套牌引用卡，再由 [model.js](../src/collection/model.js) 的 `attachCollection` 关联 DBF ID。
 
@@ -81,7 +81,7 @@
 
 ## 样式与资源
 
-- [src/main.jsx](../src/main.jsx) 的全局样式导入顺序：`prototype.css` → `collection.css` → `collection-footer.css` → `collection/page-turn.css` → `ui-skin.css` → `motion.css` → `components/set-picker.css`。侧栏挤压先查页脚容器宽度。
+- [src/main.jsx](../src/main.jsx) 的全局样式导入顺序：`prototype.css` → `collection.css` → `collection-footer.css` → `collection/page-turn.css` → `ui-skin.css` → `motion.css` → `components/set-picker.css` → `collection/related-cards.css`。`ui-skin.css` 统一隐藏页面和弹窗滚动条，保留原生滚动。侧栏挤压先查页脚容器宽度。
 - [src/components/](../src/components)：`Icon.jsx`、`ClassEmblem.jsx` 图标；`Modal.jsx` 弹窗；`WheelSelect.jsx` 滚轮选项；`UnavailableState.jsx` 异常态；`SetPicker.jsx` 版本菜单。
 - [assets/](../assets) 是交付素材源。[scripts/runtime-assets.js](../scripts/runtime-assets.js) 在 Vite 构建前后检查资源，`web-dist/` 是生成目录。新增扩展包按 [赛季更新指南](season-update.md) 同查卡池、插画、成就和保底。
 

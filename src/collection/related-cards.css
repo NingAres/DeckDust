@@ -10,7 +10,6 @@
 .related-faces {
   display: flex; width: 100%; gap: 6px; justify-content: safe center;
   overflow-x: auto; overflow-y: hidden; padding-top: 4px;
-  scrollbar-width: thin; scrollbar-color: #98733d transparent;
 }
 .has-related .related-faces .detail-art {
   flex: none; width: min(106px, calc(50% - 3px)); margin: 0;
@@ -33,7 +32,7 @@
   position: absolute; top: 50%; transform: translateY(-50%);
   left: min(calc(50% + min(30vh, 265px) + 34px), calc(100% - var(--thumb) - 28px));
   max-height: calc(100dvh - 150px); display: flex; flex-direction: column; gap: 9px;
-  padding: 6px 8px; overflow: auto; scrollbar-width: thin; scrollbar-color: #aa8c54 transparent;
+  padding: 6px 8px; overflow: auto; overscroll-behavior: contain;
 }
 .album-strip button {
   position: relative; flex: none; width: var(--thumb); aspect-ratio: 256/333; background: transparent;

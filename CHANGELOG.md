@@ -4,6 +4,10 @@
 
 维护者：OpenCode（GPT-6.3 Astra Fast）。
 
+- [Changed] 页面与弹窗统一隐藏滚动条，保留滚动操作（`src/ui-skin.css:2`、`src/collection/related-cards.css:10`）。
+
+- [Added] 大图相册支持滚轮切换，右侧缩略图跟随当前卡，首尾停住，保留点击与方向键（`src/packs/PackCardArt.jsx:25`、`package.json:3`）。
+
 - [Changed] 关联牌缩略图常驻详情弹窗左栏主图下方，多张横滚，点击直接放大（`src/collection/RelatedCardArt.jsx:5`、`src/collection/related-cards.css:1`、`package.json:3`）。
 
 - [Added] 收藏详情悬浮显示同品质关联卡牌，点击进入带缩略图的相册；支持键盘切换、缺图回退和高像素密度下的放大限制（`src/collection/CardDetails.jsx:30`、`RelatedCardArt.jsx:1`、`related-cards.css:1`、`src/main.jsx:11`、`src/packs/PackCardArt.jsx:5`、`packs-refinements.css:355`）。

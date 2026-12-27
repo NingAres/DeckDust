@@ -1,4 +1,8 @@
 /* Reference-derived skins: raster sprites supply the finish; the app keeps its live layout and content. */
+/* Keep native scrolling in all views, including dialogs mounted outside #root. */
+* { scrollbar-width: none !important; }
+::-webkit-scrollbar { display: none !important; }
+
 .shell {
   grid-template-columns: 178px minmax(0, 1fr);
   background:
