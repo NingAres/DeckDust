@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import Modal from '../components/Modal.jsx';
 import CardArt from '../packs/PackCardArt.jsx';
+import RelatedCardArt from './RelatedCardArt.jsx';
+import relatedCards from './related-cards.json';
 import { bestQuality, CLASSES, QUALITIES, RARITIES, TYPES, SET_NAMES, requiredCopies, ownedCount, supportsQuality, textOnly } from './model.js';
 import PackArt from '../packs/PackArt.jsx';
 import ClassEmblem from '../components/ClassEmblem.jsx';
 
 function CardDescription({ text = '' }) {
-  const tokens = text.split(/(<\/?b>|<br\s*\/?\s*>)/gi);
+  // Text after @ describes conditional states that only exist during play.
+  const tokens = text.split('@')[0].split(/(<\/?b>|<br\s*\/?\s*>)/gi);
   let bold = false;
   return tokens.map((token, index) => {
     if (/^<b>$/i.test(token)) { bold = true; return null; }
@@ -33,8 +36,12 @@ export default function CardDetails({ card, preferredQuality, onClose }) {
   const classNames = classKeys.map(key => CLASSES.find(([value]) => key === value)?.[1] || key).join(' / ');
   const classDisplayName = classKeys.length > 2 ? `多职业（${classKeys.length}）` : classNames;
   const total = ownedCount(card);
-  return <Modal title={card.name} onClose={onClose} className="card-detail-modal">
-    <div className="card-details"><div className="detail-art-column"><div className={`detail-art quality-${quality}`}><CardArt card={card} quality={quality} detail /></div></div>
+  const related = relatedCards[card.dbfId];
+  return <Modal title={card.name} onClose={onClose} className={`card-detail-modal${related ? ' has-related' : ''}`}>
+    <div className="card-details"><div className="detail-art-column">
+      {related ? <RelatedCardArt key={card.id} cards={[card, ...related]} quality={quality} /> :
+        <div className={`detail-art quality-${quality}`}><CardArt card={card} quality={quality} detail /></div>}
+    </div>
       <div className="detail-info">
         <div className="detail-class"><span className="detail-class-icons" role="img" aria-label={`所属职业：${classNames}`} title={classNames}>{classKeys.map(key => <ClassEmblem key={key} cardClass={key} />)}</span><div className="detail-class-meta"><span>{classDisplayName}</span><span aria-hidden="true">·</span><span>{RARITIES[card.rarity]}</span><span aria-hidden="true">·</span><span>{TYPES[card.type]}</span></div></div>
         <p className="card-rules">{card.text ? <CardDescription text={card.text} /> : '这张卡牌没有额外描述。'}</p>

@@ -9,13 +9,13 @@ import { transitionPanel } from './collection/panelMotion.js';
 import MissingPanel from './collection/MissingPanel.jsx';
 import { refundKey, refundSelectionError } from './collection/refund.js';
 import Filters, { ClassSelector } from './collection/Filters.jsx';
-import CardDetails from './collection/CardDetails.jsx';
 import SyncDialog from './collection/SyncDialog.jsx';
 import ProgressDialog from './collection/ProgressDialog.jsx';
 import MoreFilters from './collection/MoreFilters.jsx';
 import { request, syncResultMessage, chooseCollectionJson } from './collection/api.js';
 import { attachCollection, expandQualityCards, scopeCards, filterAndSort, progress, countQuality, CLASSES, DEFAULT_FILTERS, PREFERENCE_KEY, loadFilters, SET_NAMES, validateImport } from './collection/model.js';
 const brand = '/assets/ui-skin/hearthstone-crest.png';
+const CardDetails = lazy(() => import('./collection/CardDetails.jsx'));
 import Decks from './decks/Decks.jsx';
 import DeckEditor from './decks/DeckEditor.jsx';
 import DeckDialogs from './decks/DeckDialogs.jsx';
@@ -363,7 +363,7 @@ export default function App() {
     {notice ? createPortal(<div className={`toast ${document.querySelector('dialog[open]') ? 'toast-in-modal' : ''}`} role="status">{notice}<button aria-label="关闭通知" onClick={() => setNotice('')}><Icon name="close" /></button></div>, document.querySelector('dialog[open]') || document.body) : null}
     <span className="sr-only" role="status">{view === 'achievements' ? '成就进度，使用我的收藏数据' : view === 'collection-stats' ? '收藏统计，使用我的收藏数据' : loading ? '正在载入收藏' : `已找到 ${result.length} 个卡牌版本，第 ${currentPage + 1} 页`}</span>
     <DeckDialogs controller={deckController} cards={cards} cardReferences={deckController.cardReferences} onReferences={setCardReferences} onNotice={setNotice} artMode={deckArtMode} />
-    {modal === 'card' && card ? <CardDetails card={card} preferredQuality={selectedQuality || filters.quality} onClose={closeModal} /> : null}
+    {modal === 'card' && card ? <Suspense fallback={null}><CardDetails card={card} preferredQuality={selectedQuality || filters.quality} onClose={closeModal} /></Suspense> : null}
     {modal === 'settings' ? <SyncDialog snapshot={snapshot} onUpdated={updated} onClose={closeModal} syncPreferences={syncPreferences} onSyncPreferencesChange={updateSyncPreferences} deckArtMode={deckArtMode} onDeckArtModeChange={updateDeckArtMode} onNotice={setNotice} /> : null}
     {modal === 'progress' ? <ProgressDialog cards={cards} meta={snapshot.meta} onClose={closeModal} onChooseSet={set => { updateFilters({ ...DEFAULT_FILTERS, set }); closeModal(); }} /> : null}
     {modal === 'filters' ? <MoreFilters filters={filters} onChange={updateFilters} onClose={closeModal} /> : null}

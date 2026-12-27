@@ -185,3 +185,7 @@ with tempfile.TemporaryDirectory(dir="build", prefix="season-test-") as tmp:
 - [ ] 总结已生效的游戏版本和日期、资料与素材来源、标准进出清单、各类型卡包是否已在目标库创建、未确认项、测试结果、网页构建、备份前后状态和 EXE 状态。区分代码支持、本机数据变化和实际发布。
 
 **交付与回退。** 交付新应用构建时按根目录约定递增 `package.json` 版本并同步锁文件，核对设置标题与网页版本元数据。审查差异，只提交本次相关文件，推送并核对 `origin/main`。EXE 需单独明确授权。上线异常时先保留现场，成组回退本次卡库、映射和素材并重建验证。数据迁移前用 SQLite `backup()` 留可验证副本，失败回滚事务。已经产生新记录时先核对增量，不用旧库覆盖当前数据，不删除用户记录或云端快照。
+
+## 关联卡牌数据更新
+
+更换中文卡库时，核对 [Firestone hs-reference-data](https://github.com/Zero-to-Heroes/hs-reference-data)（npm 包声明 MIT）对应版本，将 `scripts/update_related_cards.py` 的 `REVISION` 固定到核实过的提交。运行 `python scripts/update_related_cards.py`，检查 `src/collection/related-cards.json` 差异，再运行 `node --test tests/related-cards.test.js`。脚本只取 `cards_zhCN.json` 中的 `relatedCardDbfIds`，过滤自引用、重复、缺失及附魔；保留上游的间接关联。名称、卡图标识和费用来自本地卡库。无需在用户启动时访问上游。检查新增套组、普通与特殊卡面回退、悬浮居中、长列表滚动及放大切换。

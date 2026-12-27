@@ -1,0 +1,74 @@
+.card-detail-modal.has-related {
+  --face-height: min(230px, 27dvh);
+  max-height: calc(100dvh - var(--face-height) - 24px);
+  padding-bottom: 8px;
+  margin-bottom: auto;
+}
+.has-related .modal-head h2 { font-size: 19px; }
+.has-related .card-rules { font-size: 14px; line-height: 1.75; white-space: pre-line; }
+.has-related .card-facts dd { font-size: 18px; }
+.has-related .quality-choice strong { font-size: 16px; }
+.related-trigger { display: block; border: 0; padding: 0; background: transparent; cursor: zoom-in; line-height: 0; }
+.related-trigger .card-art img { display: block; }
+.related-trigger .fallback-note { line-height: 1.3; }
+.related-trigger:focus-visible, .album-strip button:focus-visible { outline: 2px solid #50b6ef; outline-offset: -2px; }
+.related-tray {
+  position: fixed; z-index: 2; top: var(--tray-top); left: 0; width: 100vw;
+  padding-top: 32px; animation: related-appear .18s ease-in-out;
+}
+.related-faces {
+  display: flex; align-items: center; overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ba9c62 transparent;
+  padding: 0 8px 0 max(8px, calc(var(--main-center) - var(--face-height) * 128 / 333 * var(--count)));
+}
+.related-faces .detail-art {
+  flex: none; height: var(--face-height); width: calc(var(--face-height) * 256 / 333); margin: 0;
+  transition: transform .18s ease-in-out;
+}
+.related-faces .detail-art:hover { transform: translateY(-3px); }
+.related-faces .fallback-note { font-size: 11px; line-height: 1.3; }
+.pack-card-lightbox.album {
+  --thumb: clamp(68px, 11.5vh, 100px);
+  background: #0e0a06e8; backdrop-filter: blur(9px);
+}
+.pack-card-lightbox.album .lightbox-art {
+  height: min(78dvh, var(--face-limit, 690px), calc((100vw - 2 * var(--thumb) - 68px) * 1.3));
+  animation: related-appear .16s ease-in-out;
+}
+.pack-card-lightbox.album p { font-size: 15px; letter-spacing: .04em; }
+.album p span { color: #cfbe9c; font-size: 13px; margin-left: 16px; font-variant-numeric: tabular-nums; }
+.album-strip {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  left: min(calc(50% + min(30vh, 265px) + 34px), calc(100% - var(--thumb) - 28px));
+  max-height: calc(100dvh - 150px); display: flex; flex-direction: column; gap: 9px;
+  padding: 6px 8px; overflow: auto; scrollbar-width: thin; scrollbar-color: #aa8c54 transparent;
+}
+.album-strip button {
+  position: relative; flex: none; width: var(--thumb); aspect-ratio: 256/333; background: transparent;
+  padding: 0; border: 0; opacity: .72; transition: opacity .16s, transform .16s;
+}
+.album-strip button:is(:hover,:focus-visible,[aria-pressed=true]) { opacity: 1; transform: scale(1.04); }
+.album-strip button[aria-pressed=true] { filter: drop-shadow(0 0 5px #ffc66699); }
+.album-strip button[aria-pressed=true]::before {
+  content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 6px;
+  transform: rotate(45deg); background: #ffdf9a; box-shadow: 0 0 6px #f4b548;
+}
+.album-strip .card-art img { position: static; width: 100%; height: 100%; object-fit: contain; }
+.album-strip .fallback-note { display: none; }
+@keyframes related-appear { from { opacity: 0; transform: translateY(-6px); } }
+@media (max-height: 940px) {
+  .has-related .modal-head { margin-bottom: 5px; padding-block: 6px; }
+  .has-related .card-rules, .has-related .ownership-note, .has-related .detail-meta,
+  .has-related .detail-info h3, .has-related .flavor-text { margin-block: 6px; }
+  .has-related .card-details .card-facts { padding-block: 5px; }
+  .has-related .card-details .card-facts > div { padding-bottom: 5px; gap: 3px; }
+  .has-related .card-details .card-facts dd { font-size: 18px; }
+  .has-related .detail-meta { font-size: 11px; }
+  .has-related .detail-info { padding-top: 0; }
+  .has-related .quality-choice { padding: 4px; }
+  .has-related .flavor-text { line-height: 1.5; margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .related-tray, .pack-card-lightbox.album .lightbox-art { animation: none; }
+  .related-faces .detail-art, .album-strip button { transition: none; }
+}
