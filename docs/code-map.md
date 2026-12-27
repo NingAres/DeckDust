@@ -30,7 +30,7 @@
 
 ## 收藏
 
-- [关联牌悬浮原型](../design-system/deck-dust/related.html) → [React 预览](../design-system/deck-dust/related-prototype.jsx) 和 [独立样式](../design-system/deck-dust/related-prototype.css)。Vite 下用 `?card=sylvanas&quality=diamond` 手动验证主卡悬浮、下方透明横排、品质联动、滚动和放大；复用 `CardDetails`、`PackCardArt`，不进入正式构建。
+- [关联牌原型](../design-system/deck-dust/related.html) → [React 预览](../design-system/deck-dust/related-prototype.jsx) 和 [样式](../design-system/deck-dust/related-prototype.css)。Vite 下用 `?card=sylvanas&quality=diamond` 手测主卡悬浮、下方透明横排与品质联动；点击主卡或衍生牌进入 `Album`，右侧缩略图或方向键切换、Esc 退出。`?card=rafaam` 测长列表。复用 `CardDetails`、`PackCardArt` 和 `CardArt`，不进入正式构建。
 
 [src/collection/](../src/collection) · `App` 并行读取卡库、持有量和特殊套牌引用卡，再由 [model.js](../src/collection/model.js) 的 `attachCollection` 关联 DBF ID。
 
