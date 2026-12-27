@@ -30,7 +30,7 @@
 
 ## 收藏
 
-- 关联卡牌：[更新脚本](../scripts/update_related_cards.py) 合并 Firestone 关系与本地中文卡名，生成 [离线索引](../src/collection/related-cards.json)。`CardDetails` 按 DBF ID 选择 [RelatedCardArt](../src/collection/RelatedCardArt.jsx) 的悬浮横排或普通单卡；两者共用 [PackCardArt.jsx](../src/packs/PackCardArt.jsx) 的 `Lightbox`，多图显示右侧缩略图，方向键切换，Esc 退出。`main.jsx` 载入 [关联样式](../src/collection/related-cards.css)，基础大图样式在 [packs-refinements.css](../src/packs/packs-refinements.css)。[关系测试](../tests/related-cards.test.js) 覆盖奇闻、共享衍生牌、重印与 ID 完整性。
+- 关联卡牌：[更新脚本](../scripts/update_related_cards.py) 合并 Firestone 关系与本地中文卡名，生成 [离线索引](../src/collection/related-cards.json)。`CardDetails` 按 DBF ID 选择 [RelatedCardArt](../src/collection/RelatedCardArt.jsx) 的弹窗内常驻横排或普通单卡；主图下方的缩略图可横滚。两者共用 [PackCardArt.jsx](../src/packs/PackCardArt.jsx) 的 `Lightbox`，多图显示右侧缩略图，方向键切换，Esc 退出。`main.jsx` 载入 [关联样式](../src/collection/related-cards.css)，基础大图样式在 [packs-refinements.css](../src/packs/packs-refinements.css)。[关系测试](../tests/related-cards.test.js) 覆盖奇闻、共享衍生牌、重印与 ID 完整性。
 
 [src/collection/](../src/collection) · `App` 并行读取卡库、持有量和特殊套牌引用卡，再由 [model.js](../src/collection/model.js) 的 `attachCollection` 关联 DBF ID。
 
