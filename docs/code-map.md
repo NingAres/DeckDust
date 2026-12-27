@@ -37,6 +37,7 @@
 | 修改目标 | 文件与关键符号 |
 |---|---|
 | 范围、品质、缺卡 | `model.js`：`loadFilters`、`scopeCards`、`expandQualityCards`、`filterAndSort`、`requiredCopies`、`progress`；`Filters.jsx`、`MoreFilters.jsx`、`ProgressDialog.jsx` 展示条件和结果。 |
+| 收藏搜索 | `Filters.jsx` → `model.js` 的 `scopeCards` → `searchTerm`，先查 `attachCollection` 生成的文本，再用 `pinyin-pro` 匹配卡名；回归见 `tests/collection-model.test.js`。 |
 | 版本选择 | `set-order.js` 定义 `STANDARD_SET_IDS`、发行顺序；`set-options.js` 管分组、图标及选择；共用 [SetPicker.jsx](../src/components/SetPicker.jsx) 的 `resetIcon`：收藏 `space`，统计与成就 `none`。 |
 | 收藏背景右键 | `App.jsx` 的 `openBackgroundMenu` → `packs/RecordContextMenu.jsx`，具体系列保留当前筛选 → `showMissingCollection` 打开构筑缺卡，`cancelMissing` 退出；`toggleRefundPanel` 切换全额预分解侧栏。`filteredCards` 和品质传入 `refundPreview`，仅清空命中项（`tests/refund.test.js`）。 |
 | 可用品质 | [update-card-finishes.py](../scripts/update-card-finishes.py) 从 CardDefs 生成 [card-finishes.js](../src/collection/card-finishes.js) 的 DBF ID 集合 → `model.js` 的 `supportsQuality` → `scopeCards`、`expandQualityCards`、`CardDetails.jsx`；见 `tests/collection-model.test.js` 与 [赛季指南](season-update.md)。 |

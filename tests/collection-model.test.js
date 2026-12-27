@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { attachCollection, bestQuality, expandQualityCards, ownedCount, filterAndSort, scopeCards, progress, DEFAULT_FILTERS, validateImport } from '../src/collection/model.js';
 import { compareSetsByRelease } from '../src/collection/set-order.js';
 
+test('collection matches pinyin, initials, partial syllables, ordered Han and mixed card names', () => {
+  const cards = attachCollection([
+    { name: '大盗拉法姆', text: '战吼：抽牌', id: 'ABC_123', dbfId: 6789 },
+    { name: '无关卡牌', text: '发现拉法姆', id: 'XYZ_456', dbfId: 6849 },
+  ], {});
+  const search = query => scopeCards(cards, { ...DEFAULT_FILTERS, query }).map(card => card.dbfId);
+  for (const query of ['lafamu', 'LFM', 'lafam', '拉姆', '拉fm', 'lfm 战吼', 'abc_123', '6789']) {
+    assert.deepEqual(search(query), [6789], query);
+  }
+  assert.deepEqual(search('拉法'), [6789, 6849]);
+  for (const query of ['姆拉', 'lfm 发现', '679', 'zhanhou']) assert.deepEqual(search(query), [], query);
+});
+
 test('expansions follow newest release order, with evergreen sets after expansions', () => {
   const sets = ['CORE', 'TGT', 'CATACLYSM', 'BE', 'ESCAPEFROM_VIOLET_HOLD', 'EXPERT1'];
   assert.deepEqual(sets.sort(compareSetsByRelease), ['BE', 'ESCAPEFROM_VIOLET_HOLD', 'CATACLYSM', 'TGT', 'EXPERT1', 'CORE']);

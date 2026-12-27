@@ -4,6 +4,7 @@
 
 维护者：OpenCode（GPT-6.3 Astra Fast）。
 
+- [Added] 收藏卡名支持全拼、首字母、不完整拼音、中文跳字和中拼混搜（`src/collection/model.js:102`、`tests/collection-model.test.js:6`）。
 - [Changed] 页面与弹窗统一隐藏滚动条，保留滚动操作（`src/ui-skin.css:2`、`src/collection/related-cards.css:10`）。
 
 - [Added] 大图相册支持滚轮切换，右侧缩略图跟随当前卡，首尾停住，保留点击与方向键（`src/packs/PackCardArt.jsx:25`、`package.json:3`）。

@@ -6,6 +6,8 @@ Deck Dust is a Windows-first Hearthstone collection, deck and pack tracking util
 
 ## Collection
 
+- All whitespace-separated search terms must match. Keep case-insensitive substring search across name, description, card ID and DBF ID. Card names also accept ordered non-contiguous Chinese characters, continuous full or partial pinyin, initials and mixed Chinese/pinyin.
+
 - A successful live HSReplay response is authoritative for current card ownership. Local snapshots and cloud backups are for offline access or recovery; a backup mismatch alone does not establish which collection is current.
 - `POST /api/collection/sync` uses the saved HSReplay session. The backend requests the collection directly, ignoring system and environment proxies from the first request, without a proxy retry. Existing local snapshot fallback is reported as `syncFallback`, not a fresh remote sync.
 

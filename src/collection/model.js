@@ -1,3 +1,4 @@
+import { match } from 'pinyin-pro';
 import { matchesSetScope } from './set-order.js';
 import { diamondCards, signatureCards } from './card-finishes.js';
 
@@ -98,15 +99,21 @@ export function attachCollection(catalog, collection) {
   return catalog.map(card => ({ ...card, counts: collection[String(card.dbfId)] || EMPTY_COUNTS,
     searchText: `${card.name} ${textOnly(card.text)} ${card.id} ${card.dbfId}`.toLocaleLowerCase('zh-CN') }));
 }
+// 仅卡名允许模糊匹配。中文可跳字，拼音连续匹配以减少短缩写误命中。
+function searchTerm(term) {
+  const fuzzy = /^[a-z\p{Script=Han}]+$/u.test(term);
+  const options = { continuous: /[a-z]/.test(term), v: true };
+  return card => card.searchText.includes(term) || (fuzzy && match(card.name, term, options) !== null);
+}
 export function scopeCards(cards, filters) {
-  const terms = filters.query.toLocaleLowerCase('zh-CN').trim().split(/\s+/).filter(Boolean);
+  const terms = filters.query.toLocaleLowerCase('zh-CN').trim().split(/\s+/).filter(Boolean).map(searchTerm);
   return cards.filter(card =>
     supportsQuality(card, filters.quality) &&
     (!filters.class || (card.classes || [card.cardClass]).includes(filters.class)) &&
     matchesSetScope(card.set, filters.set) && matchesSetScope(card.set, filters.format) && (!filters.rarity || card.rarity === filters.rarity) &&
     (!filters.type || card.type === filters.type) &&
     (!filters.mana || (filters.mana === '7+' ? (card.cost || 0) >= 7 : (card.cost || 0) === Number(filters.mana))) &&
-    terms.every(term => card.searchText.includes(term)));
+    terms.every(matches => matches(card)));
 }
 export function filterAndSort(cards, filters) {
   const quality = countQuality(filters);
