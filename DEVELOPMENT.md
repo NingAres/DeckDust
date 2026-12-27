@@ -1,5 +1,7 @@
 # Development notes
 
+For Deck Dust UI reviews, build prototypes in the project's React/Vite stack using the actual components, styles and card art. Show rendered screenshots and a local preview for layout decisions; avoid text diagrams. Keep unapproved designs separate from the production entry.
+
 The frontend uses React and Vite; the desktop shell uses Python, pywebview and a local HTTP service. SQLite databases and account sessions belong in each user's local data directory and must never be committed.
 
 Build the frontend with:
